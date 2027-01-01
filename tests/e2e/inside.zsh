@@ -75,13 +75,13 @@ if (( $+commands[script] )); then
 fi
 # unlink puts everything back, link restores it.
 zsh $HOME/.gdaas/bin/gdaas unlink >/dev/null
-for f in $HOME/.p10k.zsh $HOME/.tmux.conf $HOME/.config/nvim; do
+for f in $HOME/.p10k.zsh $HOME/.tmux.conf $HOME/.config/nvim $HOME/.claude/statusline.sh; do
   [[ ! -L $f ]] || { print "UNLINK left $f"; exit 1 }
 done
 ! git config --global --get-all include.path | grep -q gdaas || { print "UNLINK left the gitconfig include"; exit 1 }
 zsh $HOME/.gdaas/bin/gdaas link >/dev/null
 links=$(zsh $HOME/.gdaas/bin/gdaas doctor 2>&1) || true
-for f in nvim p10k tmux gitconfig; do
+for f in nvim p10k tmux gitconfig claude; do
   print -r -- $links | grep -qE "^ *$f +✓ linked" || { print "LINK $f not restored:"; print -r -- $links; exit 1 }
 done
 print UNLINK-OK

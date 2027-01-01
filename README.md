@@ -2,8 +2,8 @@
 
 My terminal setup as a repo: zsh with Powerlevel10k, zinit plugins, Oh My Zsh
 plugins, LazyVim, fzf, zoxide, eza, bat, ripgrep, lazygit, gum, tmux, a Nerd
-Font and shared git settings. Works on macOS and Linux (Debian/Ubuntu, Arch,
-Fedora), without sudo, and on air-gapped machines.
+Font, shared git settings and a Claude Code status line. Works on macOS and
+Linux (Debian/Ubuntu, Arch, Fedora), without sudo, and on air-gapped machines.
 
 ## Install
 
@@ -31,7 +31,7 @@ under some options once your shell is running.
 | `gdaas install [--from <bundle>]` | install or repair everything; safe to re-run. `<bundle>` is a `.tar.gz` or an unpacked directory |
 | `gdaas update [--self\|--plugins\|--tools]` | pull the repo, update plugins, re-install |
 | `gdaas doctor` | check tools, links, font, startup time |
-| `gdaas link [name...]` / `gdaas unlink [name...]` | manage config links (`nvim p10k tmux gitconfig`) |
+| `gdaas link [name...]` / `gdaas unlink [name...]` | manage config links (`nvim p10k tmux gitconfig claude`) |
 | `gdaas config [edit\|path]` | pick modules, OMZ plugins, tools and configs; `edit` opens the file, `path` prints it |
 | `gdaas bundle [--target linux-x86_64\|linux-arm64] [--out <file>]` | build an air-gapped bundle (default: `./gdaas-bundle-<target>.tar.gz`) |
 
@@ -59,6 +59,13 @@ under some options once your shell is running.
 Existing files are never overwritten: they move to `<file>.gdaas-bak`, and
 `gdaas unlink` puts them back. Your name and email stay in `~/.gitconfig`; the
 repo's git settings are *included* from it.
+
+`claude` links `config/claude/statusline.sh` to `~/.claude/statusline.sh` and,
+with `jq` installed, sets `statusLine` in `~/.claude/settings.json` (created if
+missing; other keys untouched). A `statusLine` you already have is left alone
+with a note. Without `jq` it prints the line to add. `gdaas unlink claude`
+removes the key again only if it points at the script and nothing is left at
+that path.
 
 `gdaas update` does not pull when `~/.gdaas` has local changes. Two things write
 into it through the links: `:Lazy update` in nvim (`config/nvim/lazy-lock.json`)
