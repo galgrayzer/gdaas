@@ -41,7 +41,11 @@ prep='
 
 log=$(mktemp)
 out=$(mktemp -d)
-cleanup() { rm -rf "$log" "$out"; docker rm -f "gdaas-e2e-$$" >/dev/null 2>&1 || true; docker rmi "gdaas-e2e-$$" >/dev/null 2>&1 || true; }
+cleanup() {
+  rm -rf "$log" "$out"
+  docker rm -f "gdaas-e2e-$$" "gdaas-e2e-$$-off" >/dev/null 2>&1 || true
+  docker rmi "gdaas-e2e-$$" "gdaas-e2e-$$-off" >/dev/null 2>&1 || true
+}
 trap cleanup EXIT
 
 # as_t [env assignments] [inside.zsh args] — the command run as user t.
@@ -58,12 +62,27 @@ if [[ $case == airgap ]]; then
   #    image, so prep runs in a first container that we commit.
   docker run "${platform[@]}" --name "gdaas-e2e-$$" -e WITH_SUDO=0 "$img" sh -c "$prep" >/dev/null
   docker commit "gdaas-e2e-$$" "gdaas-e2e-$$" >/dev/null
-  docker run --rm "${platform[@]}" --network none -v "$ROOT:/src:ro" -v "$out:/out:ro" "gdaas-e2e-$$" \
+  docker run --name "gdaas-e2e-$$-off" "${platform[@]}" --network none -v "$ROOT:/src:ro" -v "$out:/out:ro" "gdaas-e2e-$$" \
     sh -c "$(as_t GDAAS_BUNDLE=/out/bundle.tar.gz)" 2>&1 | tee "$log" || true
+  # 3. The network comes back: `gdaas update` must leave offline mode.
+  if grep -q E2E-OK "$log"; then
+    docker commit "gdaas-e2e-$$-off" "gdaas-e2e-$$-off" >/dev/null
+    back=$(mktemp)
+    docker run --rm "${platform[@]}" "gdaas-e2e-$$-off" su - t -c '
+      zsh ~/.gdaas/bin/gdaas update --plugins >/dev/null 2>&1; st=$?
+      [ ! -e ~/.local/state/gdaas/offline ] || { echo "UPDATE kept the offline marker (status $st)"; exit 1; }
+      zsh ~/.gdaas/bin/gdaas doctor 2>&1 | grep -q "offline mode" && { echo "DOCTOR still in offline mode"; exit 1; }
+      [ $st = 0 ] || { echo "UPDATE failed ($st)"; exit 1; }
+      echo UPDATE-ONLINE-OK' 2>&1 | tee "$back" || true
+    grep -q UPDATE-ONLINE-OK "$back" || { rm -f "$back"; echo "e2e $case: update after the network came back FAILED"; exit 1; }
+    rm -f "$back"
+  fi
 else
   sudo=1; [[ $case == nosudo ]] && sudo=0
   docker run --rm "${platform[@]}" -e WITH_SUDO=$sudo -v "$ROOT:/src:ro" "$img" \
     sh -c "$prep $(as_t)" 2>&1 | tee "$log" || true
 fi
 grep -q E2E-OK "$log" || { echo "e2e $case: FAILED ($((SECONDS - start))s)"; exit 1; }
+# The pty prompt check (inside.zsh) must have run where `script` is known to exist.
+case $case in ubuntu|nosudo|airgap) grep -q PTY-OK "$log" || { echo "e2e $case: pty prompt check did not run"; exit 1; } ;; esac
 echo "e2e $case: passed ($((SECONDS - start))s)"

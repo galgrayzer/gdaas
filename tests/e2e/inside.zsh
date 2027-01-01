@@ -54,4 +54,35 @@ err=$(mktemp)
 zsh -ic 'for t in nvim fzf eza bat rg zoxide lazygit gum; do (( $+commands[$t] )) || { print "MISSING $t"; exit 1 }; done; alias l >/dev/null || { print "MISSING alias l"; exit 1 }; print SHELL-OK' </dev/null 2>$err >$err.out || true
 cat $err.out
 if [[ -s $err ]]; then print "STDERR from the interactive shell:"; cat $err; exit 1; fi
-grep -qx SHELL-OK $err.out && print E2E-OK
+grep -qx SHELL-OK $err.out || exit 1
+# zinit's completion links resolve (in a bundle they pointed at the builder).
+broken=($HOME/.local/share/zinit/completions/*(N-@))
+(( ! $#broken )) || { print "DANGLING completion links: $broken"; exit 1 }
+# A real prompt on a pseudo-terminal: p10k's first prompt starts gitstatus,
+# which `zsh -ic cmd` never does. Offline without gitstatusd it printed
+# "[ERROR]: gitstatus failed to initialize".
+if (( $+commands[script] )); then
+  pty=$(mktemp)
+  print -r -- 'print PTY-$(( 6 * 7 )); exit' | TERM=xterm-256color script -qec 'zsh -i' /dev/null >$pty 2>&1 || true
+  if grep -qaE 'ERROR|rror:|failed|can.t change option|command not found' $pty; then
+    print "PTY shell printed an error:"; cat -v $pty; exit 1
+  fi
+  grep -qa PTY-42 $pty || { print "PTY shell did not run the command:"; cat -v $pty; exit 1 }
+  # And a shell started after that one stays quiet too.
+  zsh -i -c exit </dev/null 2>$err >/dev/null || true
+  [[ ! -s $err ]] || { print "STDERR from a later shell:"; cat $err; exit 1 }
+  print PTY-OK
+fi
+# unlink puts everything back, link restores it.
+zsh $HOME/.gdaas/bin/gdaas unlink >/dev/null
+for f in $HOME/.p10k.zsh $HOME/.tmux.conf $HOME/.config/nvim; do
+  [[ ! -L $f ]] || { print "UNLINK left $f"; exit 1 }
+done
+! git config --global --get-all include.path | grep -q gdaas || { print "UNLINK left the gitconfig include"; exit 1 }
+zsh $HOME/.gdaas/bin/gdaas link >/dev/null
+links=$(zsh $HOME/.gdaas/bin/gdaas doctor 2>&1) || true
+for f in nvim p10k tmux gitconfig; do
+  print -r -- $links | grep -qE "^ *$f +✓ linked" || { print "LINK $f not restored:"; print -r -- $links; exit 1 }
+done
+print UNLINK-OK
+print E2E-OK
