@@ -17,15 +17,19 @@ gdaas::zinit_ensure() {
 
 # gdaas::zinit_fetch_all — download zinit, every plugin and every OMZ snippet
 # (all distros) so a later shell, or an air-gapped machine, needs no network.
+# Each download runs in its own subshell: installing a plugin's completions
+# makes zinit run compinit, and a second compinit in the same shell dies on
+# zsh-completions' _cmake entries (".zinit-forget-completion: not an
+# identifier"), which aborts a non-interactive shell.
 gdaas::zinit_fetch_all() {
   gdaas::zinit_ensure || return 1
   (( $+functions[zinit] )) || source $ZINIT_HOME/zinit.zsh || return 1
   local p
   for p in $GDAAS_ZINIT_PLUGINS; do
-    zinit light $p || return 1
+    ( zinit light $p ) || return 1
   done
-  zinit snippet OMZL::git.zsh || return 1
+  ( zinit snippet OMZL::git.zsh ) || return 1
   for p in $GDAAS_OMZ_PLUGINS; do
-    zinit snippet OMZP::$p || return 1
+    ( zinit snippet OMZP::$p ) || return 1
   done
 }
