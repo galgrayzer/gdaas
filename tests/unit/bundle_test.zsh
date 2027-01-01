@@ -50,3 +50,23 @@ test_strip_native_removes_arch_specific_files() {
   assert_fail test -e $d/lazy/x/build/lib.dylib
   assert_file $d/lazy/x/keep.lua
 }
+
+# The bundle ships a clone of HEAD, so its neovim plugins must come from HEAD's
+# lazy-lock.json, not from uncommitted changes in the working tree.
+test_build_restores_nvim_plugins_from_the_shipped_clone() {
+  local repo=$HOME/repo
+  mkdir -p $repo/config/nvim $HOME/stubs
+  git init -q $repo
+  print committed > $repo/config/nvim/lazy-lock.json
+  git -C $repo add -A; git -C $repo -c user.name=t -c user.email=t@t commit -qm one
+  print dirty > $repo/config/nvim/lazy-lock.json
+  print '#!/bin/sh' > $HOME/stubs/nvim; chmod +x $HOME/stubs/nvim; path=($HOME/stubs $path)
+  gdaas::online() { return 0 }
+  gdaas::target() { print linux-x86_64 }
+  fetch::asset() { return 0 }
+  ui::spin() { shift; if [[ $1 == env ]]; then mkdir -p $work/data/zinit; else "$@"; fi }
+  bundle::nvim_restore() { cp $1/cfg/nvim/lazy-lock.json $HOME/seen; mkdir -p $1/ndata/nvim }
+  GDAAS_ROOT=$repo bundle::build linux-x86_64 $HOME/out.tar.gz >/dev/null 2>&1
+  assert_eq committed "$(<$HOME/seen)"
+  assert_file $HOME/out.tar.gz
+}

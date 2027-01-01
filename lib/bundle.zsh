@@ -38,7 +38,7 @@ bundle::build() { # <target> <out>
     ui::step ok "zsh plugins" '' "zinit + plugins + OMZ snippets"
 
     mkdir -p -- $work/cfg
-    cp -R -- $GDAAS_ROOT/config/nvim $work/cfg/nvim
+    cp -R -- $b/gdaas/config/nvim $work/cfg/nvim   # HEAD, as shipped
     ui::spin "neovim plugins" bundle::nvim_restore $work \
       || { ui::step fail "neovim plugins" '' "see $GDAAS_LOG"; return 1 }
     mv -- $work/ndata/nvim $b/nvim-data
