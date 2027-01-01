@@ -136,3 +136,15 @@ test_user_files_ending_on_a_false_condition_are_not_failures() {
   print -r -- '[[ -e /nonexistent ]] && Y=1' > $HOME/.config/gdaas/local.zsh
   assert_eq ok "$(zsh -fc "source $GDAAS_ROOT/init.zsh && print ok" 2>&1)"
 }
+
+# Shell start never downloads: without zinit, plugins.zsh fails (one grouped
+# warning pointing at `gdaas doctor`) instead of cloning zinit at HEAD.
+test_shell_start_does_not_clone_zinit() {
+  config 'GDAAS_MODULES=(plugins); GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(nvim fzf eza bat rg zoxide lazygit gum)'
+  git init --quiet $HOME/zinit-src
+  print 'zinit() { :; }' > $HOME/zinit-src/zinit.zsh
+  git -C $HOME/zinit-src add -A; git -C $HOME/zinit-src -c user.name=t -c user.email=t@t commit --quiet -m one
+  local out=$(GDAAS_ZINIT_REPO=$HOME/zinit-src zsh -fc "source $GDAAS_ROOT/init.zsh" 2>&1)
+  assert_contains "module 'plugins' failed to load" "$out"
+  assert_fail test -e $HOME/.local/share/zinit
+}
