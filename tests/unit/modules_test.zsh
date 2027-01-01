@@ -60,3 +60,11 @@ test_zinit_modules_fail_without_zinit() {
   assert_fail zsh -fc "source $M/omz.zsh"
   assert_fail zsh -fc "source $M/widgets.zsh"
 }
+
+# Bug found by e2e: `zsh -ic cmd` without a terminal printed
+# "(eval):1: can't change option: zle" from fzf's shell integration.
+test_tools_skips_fzf_integration_without_zle() {
+  mkdir -p $HOME/stubs
+  print -rl '#!/bin/sh' 'echo "print FZF-SOURCED"' > $HOME/stubs/fzf; chmod +x $HOME/stubs/fzf
+  assert_eq '' "$(run "source $M/tools.zsh")"
+}
