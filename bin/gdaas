@@ -1,0 +1,27 @@
+#!/usr/bin/env zsh
+# gdaas — the GDaaS command line. Each subcommand lives in lib/cmd/<name>.zsh
+# and defines cmd::<name>.
+emulate -R zsh
+setopt pipe_fail extended_glob
+typeset -g GDAAS_ROOT=${GDAAS_ROOT:-${${0:a}:h:h}}
+source $GDAAS_ROOT/lib/core.zsh
+gdaas::require ui os
+source $GDAAS_ROOT/defaults.zsh
+[[ -r $GDAAS_CONFIG_DIR/config.zsh ]] && source $GDAAS_CONFIG_DIR/config.zsh
+[[ -e $GDAAS_STATE/offline ]] && export GDAAS_OFFLINE=1
+# Our tools live in GDAAS_BIN, which PATH lacks outside a GDaaS shell (right
+# after install, in scripts, `ssh host ~/.gdaas/bin/gdaas doctor`).
+path=($GDAAS_BIN ${path:#$GDAAS_BIN})
+mkdir -p -- $GDAAS_STATE
+
+cmd=${1:-help}
+(( $# )) && shift
+case $cmd in -h|--help) cmd=help ;; esac
+if [[ $cmd != [a-z]## || ! -r $GDAAS_ROOT/lib/cmd/$cmd.zsh ]]; then
+  ui::error "unknown command: $cmd"
+  source $GDAAS_ROOT/lib/cmd/help.zsh
+  cmd::help >&2
+  exit 2
+fi
+source $GDAAS_ROOT/lib/cmd/$cmd.zsh
+cmd::$cmd "$@"
