@@ -50,6 +50,9 @@ link::git_include() { # <file>
 }
 
 link::git_uninclude() { # <file>
+  emulate -L zsh -o extended_glob
   [[ $(link::git_status $1) == linked ]] || return 0
-  git config --global --fixed-value --unset include.path "$1"
+  # A regex matching exactly <file>, not --fixed-value (git 2.30+ only).
+  local special='[][.*+?^$|(){}\\]'
+  git config --global --unset include.path "^${1//(#m)$~special/\\$MATCH}\$"
 }

@@ -70,3 +70,19 @@ test_git_include_roundtrip() {
   assert_eq missing "$(link::git_status /x/gitconfig)"
   assert_eq me "$(git config --global user.name)"
 }
+
+# git before 2.30 (Ubuntu 20.04 has 2.25) has no --fixed-value. Regex
+# characters in the path must match literally and leave similar paths alone.
+test_git_uninclude_works_without_fixed_value() {
+  unset GIT_CONFIG_GLOBAL
+  local real=$(whence -p git)
+  mkdir -p $HOME/oldgit
+  print -r -- "#!/bin/sh
+for a; do [ \"\$a\" = --fixed-value ] && { echo 'error: unknown option fixed-value' >&2; exit 129; }; done
+exec $real \"\$@\"" > $HOME/oldgit/git
+  chmod +x $HOME/oldgit/git
+  link::git_include '/x/a.b+c/gitconfig'
+  link::git_include '/x/aXbbc/gitconfig'
+  PATH=$HOME/oldgit:$PATH link::git_uninclude '/x/a.b+c/gitconfig'
+  assert_eq /x/aXbbc/gitconfig "$(git config --global --get-all include.path)"
+}
