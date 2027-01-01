@@ -1,0 +1,52 @@
+source $GDAAS_ROOT/lib/core.zsh
+gdaas::require ui os tools versions fetch zinit zshrc bundle
+
+fake_bundle() { # <target> → $HOME/b/gdaas-bundle-<target>
+  local b=$HOME/b/gdaas-bundle-$1
+  mkdir -p $b/dl $b/zinit/zinit.git $b/zinit/plugins/p $b/nvim-data/lazy/lazy.nvim
+  print $1 > $b/TARGET
+  cp -R $GDAAS_ROOT $b/gdaas
+  print x > $b/zinit/zinit.git/zinit.zsh
+  print y > $b/nvim-data/lazy/lazy.nvim/init.lua
+  print -r -- $b
+}
+
+test_use_rejects_other_target() {
+  GDAAS_UNAME_S=Linux; GDAAS_UNAME_M=x86_64
+  local b=$(fake_bundle linux-arm64)
+  assert_fail bundle::use $b
+}
+
+test_use_installs_repo_data_and_offline_mode() {
+  GDAAS_UNAME_S=Linux; GDAAS_UNAME_M=x86_64
+  local b=$(fake_bundle linux-x86_64)
+  bundle::use $b
+  assert_eq 1 $GDAAS_OFFLINE
+  assert_eq $b $GDAAS_CACHE
+  assert_eq $HOME/.gdaas $GDAAS_ROOT
+  assert_file $HOME/.gdaas/init.zsh
+  assert_file $HOME/.local/share/zinit/zinit.git/zinit.zsh
+  assert_file $HOME/.local/share/nvim/lazy/lazy.nvim/init.lua
+  assert_file $HOME/.local/state/gdaas/offline
+  assert_contains 'gdaas/init.zsh' "$(<$HOME/.zshrc)"
+}
+
+test_use_accepts_tarball() {
+  GDAAS_UNAME_S=Linux; GDAAS_UNAME_M=x86_64
+  local b=$(fake_bundle linux-x86_64)
+  tar -czf $HOME/bundle.tar.gz -C ${b:h} ${b:t}
+  rm -rf $b
+  bundle::use $HOME/bundle.tar.gz
+  assert_file $HOME/.gdaas/init.zsh
+}
+
+test_strip_native_removes_arch_specific_files() {
+  local d=$HOME/nvim-data
+  mkdir -p $d/mason/bin $d/site/parser $d/lazy/x/build
+  print > $d/site/parser/lua.so; print > $d/lazy/x/build/lib.dylib; print > $d/lazy/x/keep.lua
+  bundle::strip_native $d
+  assert_fail test -e $d/mason
+  assert_fail test -e $d/site/parser/lua.so
+  assert_fail test -e $d/lazy/x/build/lib.dylib
+  assert_file $d/lazy/x/keep.lua
+}
