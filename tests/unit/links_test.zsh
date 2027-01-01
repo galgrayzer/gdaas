@@ -92,7 +92,9 @@ test_claude_keeps_other_settings() {
   assert_eq opus "$(jq -r .model $HOME/.claude/settings.json)"
   assert_eq Bash "$(jq -r '.permissions.allow[0]' $HOME/.claude/settings.json)"
   assert_eq $HOME/.claude/statusline.sh "$(_claude_cmd)"
-  assert_eq 600 "$(stat -f %Lp $HOME/.claude/settings.json 2>/dev/null || stat -c %a $HOME/.claude/settings.json)"
+  # zstat, not stat: `stat -f` is BSD's format flag but GNU's --file-system.
+  zmodload -F zsh/stat b:zstat
+  assert_eq 0100600 "$(zstat -o +mode $HOME/.claude/settings.json)"
   assert_eq '' "$(print $HOME/.claude/settings.json.*(N))" "temp file left behind"
   links::remove claude
   assert_eq null "$(jq -c .statusLine $HOME/.claude/settings.json)"
