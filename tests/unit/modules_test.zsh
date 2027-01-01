@@ -111,3 +111,14 @@ test_prompt_disables_gitstatus_offline_without_gitstatusd() {
   : > $HOME/.local/share/zinit/plugins/romkatv---powerlevel10k/gitstatus/usrbin/gitstatusd-linux-x86_64
   assert_eq unset "$(run "$p; GDAAS_OFFLINE=1; $show")"
 }
+
+# compaudit flags group/other-writable fpath dirs (CI runners, shared servers,
+# Intel Homebrew); plain compinit then prompts, or aborts without a tty.
+test_completion_skips_insecure_fpath_dirs_silently() {
+  local d=$HOME/insecure-fpath
+  mkdir -p $d; print '#compdef foo' > $d/_foo; chmod 777 $d
+  local out
+  out=$(run "fpath=($d \$fpath); source $M/completion.zsh; print -r -- compdef=\$+functions[compdef]" 2>&1)
+  assert_contains compdef=1 "$out"
+  [[ $out != *aborted* && $out != *insecure* && $out != *"can't open terminal"* ]] || { print -u2 "unexpected compinit output: $out"; return 1; }
+}

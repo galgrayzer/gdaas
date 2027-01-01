@@ -8,9 +8,9 @@ zstyle ':fzf-tab:complete:cd:*' fzf-preview 'ls --color $realpath'
 zstyle ':fzf-tab:complete:__zoxide_z:*' fzf-preview 'ls --color $realpath'
 autoload -Uz compinit
 if () { setopt local_options extended_glob; [[ -n $1(#qN.mh-24) ]] } ${ZDOTDIR:-$HOME}/.zcompdump; then
-  compinit -C
+  compinit -C -i
 else
-  compinit
+  compinit -i
 fi
 zinit cdreplay -q
 
