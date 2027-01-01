@@ -24,3 +24,23 @@ test_available_modules_lists_repo_then_user() {
 test_config_path_command() {
   assert_eq $HOME/.config/gdaas/config.zsh "$(zsh $GDAAS_ROOT/bin/gdaas config path)"
 }
+
+test_write_block_lone_start_marker_loses_nothing() {
+  print -l 'a=1' '# >>> gdaas config >>>' 'OLD' 'mine=2' > $HOME/c.zsh
+  config::write_block $HOME/c.zsh 'NEW=1'
+  local c="$(<$HOME/c.zsh)"
+  [[ $c == *a=1* && $c == *OLD* && $c == *mine=2* && $c == *NEW=1* ]] || { print -r -- "$c"; return 1 }
+}
+
+test_write_block_empty_file_no_leading_blank() {
+  : > $HOME/c.zsh
+  config::write_block $HOME/c.zsh 'X=1'
+  assert_eq $'# >>> gdaas config >>>\nX=1\n# <<< gdaas config <<<' "$(<$HOME/c.zsh)"
+}
+
+test_omz_options_has_no_duplicates() {
+  GDAAS_OMZ_PLUGINS=(git sudo extra)
+  local -a o=(${(f)"$(config::omz_options)"})
+  assert_eq $#o ${#${(u)o}}
+  (( ${o[(Ie)extra]} ))
+}

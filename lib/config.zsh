@@ -6,14 +6,23 @@ typeset -ga GDAAS_KNOWN_OMZ=(git sudo kubectl kubectx command-not-found archlinu
 
 config::write_block() { # <file> <line...>
   local file=$1; shift
-  local -a kept=()
-  local line
-  integer inside=0
-  if [[ -r $file ]]; then
-    for line in "${(@f)$(<$file)}"; do
-      if [[ $line == '# >>> gdaas config >>>' ]]; then inside=1; continue; fi
-      if [[ $line == '# <<< gdaas config <<<' ]]; then inside=0; continue; fi
-      (( inside )) || kept+=("$line")
+  local -a kept=() lines=()
+  integer i j n end
+  if [[ -s $file ]]; then
+    lines=("${(@f)$(<$file)}")
+    n=$#lines
+    i=1
+    while (( i <= n )); do
+      if [[ $lines[i] == '# >>> gdaas config >>>' ]]; then
+        end=0
+        for (( j = i + 1; j <= n; j++ )); do
+          if [[ $lines[j] == '# <<< gdaas config <<<' ]]; then end=$j; break; fi
+        done
+        # only a proper start..end pair is ours; a lone marker stays as text
+        if (( end )); then i=$(( end + 1 )); continue; fi
+      fi
+      kept+=("$lines[i]")
+      (( i++ ))
     done
   fi
   mkdir -p -- ${file:h}
@@ -23,6 +32,10 @@ config::write_block() { # <file> <line...>
     print -rl -- "$@"
     print -r -- '# <<< gdaas config <<<'
   } >| $file
+}
+
+config::omz_options() { # known plugins plus the current ones, no duplicates
+  print -rl -- ${(u)GDAAS_KNOWN_OMZ} ${(u)GDAAS_OMZ_PLUGINS} | awk '!seen[$0]++'
 }
 
 config::available_modules() {
