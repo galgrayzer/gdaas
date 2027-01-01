@@ -66,5 +66,6 @@ test_zinit_modules_fail_without_zinit() {
 test_tools_skips_fzf_integration_without_zle() {
   mkdir -p $HOME/stubs
   print -rl '#!/bin/sh' 'echo "print FZF-SOURCED"' > $HOME/stubs/fzf; chmod +x $HOME/stubs/fzf
-  assert_eq '' "$(run "source $M/tools.zsh")"
+  # Interactive but stdin is not a terminal: zle is "on" yet unusable.
+  assert_eq '' "$(PATH=$HOME/stubs:/usr/bin:/bin zsh -fic "source $M/tools.zsh" </dev/null 2>&1)"
 }
