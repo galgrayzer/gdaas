@@ -21,7 +21,7 @@ gdaas_copy() {
 if [[ ${1:-} == --bundle ]]; then
   gdaas_copy
   zsh $HOME/.gdaas/bin/gdaas install
-  PATH=$HOME/.local/bin:$PATH zsh $HOME/.gdaas/bin/gdaas bundle --target linux-$(uname -m | sed s/aarch64/arm64/) --out $GDAAS_BUNDLE_OUT
+  zsh $HOME/.gdaas/bin/gdaas bundle --target linux-$(uname -m | sed s/aarch64/arm64/) --out $GDAAS_BUNDLE_OUT
   print E2E-BUNDLE-OK
   exit 0
 fi
@@ -45,4 +45,9 @@ dirty=$(git -C $HOME/.gdaas status --porcelain)
 [[ -z $dirty ]] || { print "REPO DIRTY after install:\n$dirty"; exit 1 }
 grep -qF 'source ~/.gdaas/init.zsh' $HOME/.zshrc || { print "MISSING .zshrc line"; exit 1 }
 # A new interactive shell, as the user gets it: .zshrc sources init.zsh.
-zsh -ic 'for t in nvim fzf eza bat rg zoxide lazygit gum; do (( $+commands[$t] )) || { print "MISSING $t"; exit 1 }; done; alias l >/dev/null || { print "MISSING alias l"; exit 1 }; print E2E-OK' </dev/null
+# It must be silent on stderr (warnings, "can't change option: zle", ...).
+err=$(mktemp)
+zsh -ic 'for t in nvim fzf eza bat rg zoxide lazygit gum; do (( $+commands[$t] )) || { print "MISSING $t"; exit 1 }; done; alias l >/dev/null || { print "MISSING alias l"; exit 1 }; print SHELL-OK' </dev/null 2>$err >$err.out || true
+cat $err.out
+if [[ -s $err ]]; then print "STDERR from the interactive shell:"; cat $err; exit 1; fi
+grep -qx SHELL-OK $err.out && print E2E-OK
