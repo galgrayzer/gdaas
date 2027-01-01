@@ -40,3 +40,9 @@ test_keeps_trailing_content_exactly() {
   assert_eq $'a\n\n\nb' "$(tail -c 5 $HOME/.zshrc)"
 }
 
+# install.sh honours GDAAS_DIR; the .zshrc line must point there.
+test_custom_dir_goes_into_the_source_line() {
+  gdaas::ensure_zshrc $HOME/tools/gdaas
+  gdaas::ensure_zshrc $HOME/tools/gdaas
+  assert_eq 1 $(grep -cxF 'source ~/tools/gdaas/init.zsh' $HOME/.zshrc)
+}

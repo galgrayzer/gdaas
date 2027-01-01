@@ -13,5 +13,5 @@ else
   git clone --quiet --depth 1 $GDAAS_REPO $GDAAS_DIR
 fi
 source $GDAAS_DIR/lib/zshrc.zsh
-gdaas::ensure_zshrc
+gdaas::ensure_zshrc $GDAAS_DIR
 print "gdaas: ready. Open a new terminal (or run: exec zsh) and the first-time install starts."
