@@ -2,15 +2,17 @@
 # Pin tool versions and checksums into lib/versions.zsh.
 #   zsh scripts/pin-versions.zsh                 pin the latest release of every tool
 #   zsh scripts/pin-versions.zsh nvim=0.13.0     pin specific versions (others keep theirs)
+#   zsh scripts/pin-versions.zsh zinit=<commit>  pin zinit (default: latest main, or kept with arguments)
 # Downloads every Linux asset once to hash it.
 emulate -R zsh
-setopt err_exit pipe_fail
+setopt err_exit pipe_fail extended_glob
 typeset -g GDAAS_ROOT=${0:a:h:h}
 source $GDAAS_ROOT/lib/core.zsh
 source $GDAAS_ROOT/lib/ui.zsh
 source $GDAAS_ROOT/lib/tools.zsh
 source $GDAAS_ROOT/lib/fetch.zsh
 typeset -gA GDAAS_VERSION GDAAS_SHA256
+typeset -g GDAAS_ZINIT_REF=''
 [[ -r $GDAAS_ROOT/lib/versions.zsh ]] && source $GDAAS_ROOT/lib/versions.zsh
 
 local -A want
@@ -24,6 +26,13 @@ latest() { # <tool> → version from the latest GitHub release
   [[ ${GDAAS_TOOL[${1}:tag]} == v* ]] && tag=${tag#v}
   print -r -- $tag
 }
+
+if [[ -n ${want[zinit]:-} ]]; then GDAAS_ZINIT_REF=${want[zinit]}
+elif (( ! $# )); then
+  GDAAS_ZINIT_REF=$(git ls-remote https://github.com/zdharma-continuum/zinit.git refs/heads/main | cut -f1)
+fi
+[[ $GDAAS_ZINIT_REF == [0-9a-f](#c40) ]] || { ui::error "zinit: need a full commit hash, got '$GDAAS_ZINIT_REF'"; exit 1 }
+ui::step ok zinit ${GDAAS_ZINIT_REF[1,7]}
 
 dir=$(mktemp -d)
 for t in $GDAAS_TOOLS font; do
@@ -44,6 +53,7 @@ done
   print 'typeset -gA GDAAS_VERSION=('
   for t in ${(ok)GDAAS_VERSION}; do print -r -- "  $t ${GDAAS_VERSION[$t]}"; done
   print ')'
+  print -r -- "typeset -g GDAAS_ZINIT_REF=$GDAAS_ZINIT_REF"
   print 'typeset -gA GDAAS_SHA256=('
   for a in ${(ok)GDAAS_SHA256}; do print -r -- "  ${(q)a} ${GDAAS_SHA256[$a]}"; done
   print ')'

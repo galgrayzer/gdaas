@@ -10,6 +10,7 @@ typeset -gA GDAAS_VERSION=(
   rg 16.0.0
   zoxide 0.11.0
 )
+typeset -g GDAAS_ZINIT_REF=36a5d29d7f95a31dbda7e4774210587ba7541586
 typeset -gA GDAAS_SHA256=(
   bat-v0.27.0-aarch64-unknown-linux-musl.tar.gz 4a071fc6bcf3cd6eca70981b172cf0f0e25ba8caa286daddaf4303576172f9bd
   bat-v0.27.0-x86_64-unknown-linux-musl.tar.gz 350b244087c555d316f82c3c2ee45e3273b4dac2530890be892452eb8aa3d22c

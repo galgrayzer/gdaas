@@ -43,6 +43,10 @@ print -r -- $doctor
 # Installing must not touch the repo, or `gdaas update` refuses to pull.
 dirty=$(git -C $HOME/.gdaas status --porcelain)
 [[ -z $dirty ]] || { print "REPO DIRTY after install:\n$dirty"; exit 1 }
+# zinit is at the commit pinned in lib/versions.zsh (shipped as is in bundles).
+pin=$(zsh -fc 'source ~/.gdaas/lib/versions.zsh; print $GDAAS_ZINIT_REF')
+head=$(git -C $HOME/.local/share/zinit/zinit.git rev-parse HEAD)
+[[ $head == $pin ]] || { print "ZINIT at $head, pinned $pin"; exit 1 }
 grep -qF 'source ~/.gdaas/init.zsh' $HOME/.zshrc || { print "MISSING .zshrc line"; exit 1 }
 # A new interactive shell, as the user gets it: .zshrc sources init.zsh.
 # It must be silent on stderr (warnings, "can't change option: zle", ...).
