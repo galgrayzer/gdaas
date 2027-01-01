@@ -1,4 +1,4 @@
-gdaas::require tools versions fetch zinit zshrc bundle
+gdaas::require tools versions fetch zinit zshrc install bundle
 
 cmd::bundle() { # [--target <t>] [--out <file>]
   local target='' out=''

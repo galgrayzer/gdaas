@@ -91,10 +91,27 @@ install::plugins() {
   fi
 }
 
+# install::lazy_restore <lockfile> — check out every neovim plugin at its
+# lazy-lock.json commit. On a first start LazyVim installs lazy.nvim and
+# LazyVim before it knows the rest of the spec, rewrites the lockfile with
+# only those, then installs the rest at their latest commits; so when the
+# lockfile changed, put it back and restore again (now with the whole spec).
+install::lazy_restore() {
+  local lock=$1 saved
+  saved=$(mktemp) && cp -- $lock $saved || return 1
+  {
+    nvim --headless "+Lazy! restore" +qa || return 1
+    [[ "$(<$lock)" == "$(<$saved)" ]] && return 0
+    cp -- $saved $lock && nvim --headless "+Lazy! restore" +qa
+  } always {
+    rm -f -- $saved
+  }
+}
+
 install::nvim_plugins() {
   (( $+commands[nvim] )) || { ui::step skip "neovim plugins" '' "nvim not installed"; return 0 }
   [[ ${GDAAS_LINKS[(Ie)nvim]} -gt 0 ]] || { ui::step skip "neovim plugins" '' "nvim config not managed"; return 0 }
-  if ui::spin "neovim plugins" nvim --headless "+Lazy! restore" +qa; then
+  if ui::spin "neovim plugins" install::lazy_restore $GDAAS_ROOT/config/nvim/lazy-lock.json; then
     ui::step ok "neovim plugins" '' "from lazy-lock.json"
   else
     ui::step fail "neovim plugins" '' "see $GDAAS_LOG"; return 1

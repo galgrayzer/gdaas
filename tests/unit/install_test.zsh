@@ -66,3 +66,37 @@ test_run_uses_tools_just_installed_in_gdaas_bin() {
   install::run >/dev/null 2>&1
   assert_file $HOME/nvim-ran
 }
+
+# Bug found by e2e: LazyVim's first start rewrote lazy-lock.json (plugins
+# installed at their latest commits), leaving the repo dirty and the plugins
+# off their pins. The restore runs again against the original lockfile.
+fake_nvim() { # <script body> — nvim stub that logs its calls
+  mkdir -p $HOME/stubs
+  print -rl '#!/bin/sh' 'echo call >> "$HOME/nvim.log"' "$1" > $HOME/stubs/nvim
+  chmod +x $HOME/stubs/nvim
+  path=($HOME/stubs $path)
+}
+
+test_lazy_restore_puts_back_a_rewritten_lockfile() {
+  print pinned > $HOME/lock.json
+  # First start rewrites the lock; later restores leave it alone.
+  fake_nvim '[ -e "$HOME/started" ] || { echo latest > "$HOME/lock.json"; touch "$HOME/started"; }'
+  assert_ok install::lazy_restore $HOME/lock.json
+  assert_eq pinned "$(<$HOME/lock.json)"
+  local -a calls=("${(@f)$(<$HOME/nvim.log)}")
+  assert_eq 2 $#calls
+}
+
+test_lazy_restore_runs_once_when_lockfile_is_kept() {
+  print pinned > $HOME/lock.json
+  fake_nvim ':'
+  assert_ok install::lazy_restore $HOME/lock.json
+  local -a calls=("${(@f)$(<$HOME/nvim.log)}")
+  assert_eq 1 $#calls
+}
+
+test_lazy_restore_fails_when_nvim_fails() {
+  print pinned > $HOME/lock.json
+  fake_nvim 'exit 1'
+  assert_fail install::lazy_restore $HOME/lock.json
+}

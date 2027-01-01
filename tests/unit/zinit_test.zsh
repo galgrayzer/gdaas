@@ -14,5 +14,6 @@ test_fetch_all_isolates_each_download() {
     print -r -- "$1 $2" >> $HOME/zinit.log
   }
   assert_ok gdaas::zinit_fetch_all
-  assert_eq $(( $#GDAAS_ZINIT_PLUGINS + 1 + $#GDAAS_OMZ_PLUGINS )) ${#${(f)"$(<$HOME/zinit.log)"}}
+  local -a calls=("${(@f)$(<$HOME/zinit.log)}")
+  assert_eq $(( $#GDAAS_ZINIT_PLUGINS + 1 + $#GDAAS_OMZ_PLUGINS )) $#calls
 }

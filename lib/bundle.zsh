@@ -7,6 +7,11 @@ bundle::strip_native() { # <nvim-data dir> — drop files built for the host arc
   return 0
 }
 
+bundle::nvim_restore() { # <work dir> — neovim plugins into <work>/ndata
+  local -x XDG_CONFIG_HOME=$1/cfg XDG_DATA_HOME=$1/ndata XDG_STATE_HOME=$1/nstate XDG_CACHE_HOME=$1/ncache
+  install::lazy_restore $XDG_CONFIG_HOME/nvim/lazy-lock.json
+}
+
 bundle::build() { # <target> <out>
   local target=$1 out=${2:a} work b name=gdaas-bundle-$1 t origin
   (( ${GDAAS_BUNDLE_TARGETS[(Ie)$target]} )) || { ui::error "unsupported target $target (use: $GDAAS_BUNDLE_TARGETS)"; return 1 }
@@ -33,8 +38,7 @@ bundle::build() { # <target> <out>
 
     mkdir -p -- $work/cfg
     cp -R -- $GDAAS_ROOT/config/nvim $work/cfg/nvim
-    ui::spin "neovim plugins" env XDG_CONFIG_HOME=$work/cfg XDG_DATA_HOME=$work/ndata \
-      XDG_STATE_HOME=$work/nstate XDG_CACHE_HOME=$work/ncache nvim --headless "+Lazy! restore" +qa \
+    ui::spin "neovim plugins" bundle::nvim_restore $work \
       || { ui::step fail "neovim plugins" '' "see $GDAAS_LOG"; return 1 }
     mv -- $work/ndata/nvim $b/nvim-data
     if [[ $(gdaas::target) != $target ]]; then
