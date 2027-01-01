@@ -24,7 +24,7 @@ ui::error() { print -ru2 -- "${UI[red]}✗${UI[reset]} $*" }
 
 ui::repeat() { # <char> <count>
   local s=''
-  repeat $2 s+=$1
+  repeat $2; do s+=$1; done
   print -rn -- "$s"
 }
 
@@ -32,6 +32,7 @@ ui::bar() { # <percent> [width]
   integer pct=$1 width=${2:-10} full
   full=$(( pct * width / 100 ))
   (( full > width )) && full=width
+  (( full < 0 )) && full=0
   print -rn -- "$(ui::repeat █ $full)$(ui::repeat ░ $(( width - full )))"
 }
 
@@ -100,7 +101,7 @@ ui::spin() { # <label> <cmd...>
   integer i=0
   while kill -0 $pid 2>/dev/null; do
     printf '\r %s%s%s %s' "${UI[cyan]}" "${frames[i % 10 + 1]}" "${UI[reset]}" "$label"
-    (( i++ ))
+    (( ++i ))
     zselect -t 10
   done
   printf '\r\e[2K'

@@ -56,3 +56,9 @@ test_warn_goes_to_stderr() {
   assert_eq '' "$(ui::warn careful 2>/dev/null)"
   assert_eq '⚠ careful' "$(ui::warn careful 2>&1)"
 }
+
+test_sources_without_short_loops() {
+  assert_eq ok "$(zsh -fc 'unsetopt short_loops short_repeat; source $GDAAS_ROOT/lib/ui.zsh && print ok')"
+}
+
+test_bar_clamps_negative() { assert_eq '░░░░' "$(ui::bar -5 4)" }
