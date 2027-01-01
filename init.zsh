@@ -33,6 +33,16 @@ typeset -ga GDAAS_MODULE_PATH=($GDAAS_CONFIG_DIR/modules $GDAAS_ROOT/modules)
 # Modules signal failure with `return 1`. A module whose last line is a
 # conditional (`[[ -f x ]] && foo`) must end with `return 0`, or it is reported
 # as failed to load.
+#
+# Modules (and zinit and the plugins they load) run under zsh's default options,
+# whatever the user set before (ksharrays, shwordsplit, ...): `emulate zsh`, not
+# in a function, so what a module sets (history.zsh's setopt, aliases,
+# functions) stays. Afterwards every option goes back to the user's value unless
+# a module moved it away from zsh's default; a module cannot force an option
+# back to its default over a value the user set before init.zsh.
+typeset -gA _gdaas_user_opts=("${(@kv)options[@]}")
+emulate zsh
+typeset -gA _gdaas_zsh_opts=("${(@kv)options[@]}")
 for _gdaas_m in "${GDAAS_MODULES[@]}"; do
   _gdaas_f=''
   for _gdaas_d in "${GDAAS_MODULE_PATH[@]}"; do
@@ -42,6 +52,12 @@ for _gdaas_m in "${GDAAS_MODULES[@]}"; do
     _gdaas_warnings+=("unknown module '$_gdaas_m'")
   elif ! source $_gdaas_f; then
     _gdaas_warnings+=("module '$_gdaas_m' failed to load")
+  fi
+done
+for _gdaas_o in "${(@k)options[@]}"; do
+  if [[ ${options[$_gdaas_o]} == "${_gdaas_zsh_opts[$_gdaas_o]:-}" &&
+        ${options[$_gdaas_o]} != "${_gdaas_user_opts[$_gdaas_o]:-}" ]]; then
+    options[$_gdaas_o]=${_gdaas_user_opts[$_gdaas_o]}
   fi
 done
 
@@ -54,4 +70,4 @@ gdaas::missing_tools
 if (( ${#_gdaas_warnings[@]} )); then
   print -ru2 -- "gdaas: ${(j:; :)_gdaas_warnings[@]} — run 'gdaas doctor'"
 fi
-unset _gdaas_b _gdaas_m _gdaas_f _gdaas_d _gdaas_warnings
+unset _gdaas_b _gdaas_m _gdaas_f _gdaas_d _gdaas_o _gdaas_user_opts _gdaas_zsh_opts _gdaas_warnings

@@ -86,3 +86,31 @@ test_sourcing_libs_keeps_user_options() {
     assert_eq kept "$out" "lib/$f.zsh"
   done
 }
+
+# The shipped modules, zinit replaced by a stub that logs its calls (no network).
+_init_default_modules() { # <setopt line run before init>
+  config 'GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(nvim fzf eza bat rg zoxide lazygit gum)'
+  mkdir -p $HOME/.local/share/zinit/zinit.git
+  print -r -- "zinit() { print -r -- \"zinit \$*\" >> $HOME/zinit.log }" > $HOME/.local/share/zinit/zinit.git/zinit.zsh
+  PATH=/usr/bin:/bin zsh -fc "$1
+    source $GDAAS_ROOT/init.zsh
+    print HISTSIZE=\$HISTSIZE; alias gp
+    [[ -o sharehistory && -o hist_ignore_all_dups && -o hist_ignore_dups ]] && print history-options
+    [[ \$(bindkey '^p') == *history-search-backward ]] && print keybindings" 2>&1
+}
+
+_default_modules_expected=$'HISTSIZE=5000\ngp=\'git push origin HEAD\'\nhistory-options\nkeybindings'
+
+test_default_modules_load_cleanly() {
+  assert_eq "$_default_modules_expected" "$(_init_default_modules :)"
+  assert_contains 'zinit light romkatv/powerlevel10k' "$(<$HOME/zinit.log)"
+  assert_contains 'zinit cdreplay -q' "$(<$HOME/zinit.log)"
+}
+
+test_default_modules_load_under_ksharrays_and_keep_user_options() {
+  local out=$(_init_default_modules 'setopt ksharrays posix_identifiers no_hist_ignore_dups
+    trap "[[ -o ksharrays && -o posix_identifiers ]] && print user-options-kept" EXIT')
+  assert_eq "$_default_modules_expected"$'\nuser-options-kept' "$out"
+  assert_contains 'zinit light romkatv/powerlevel10k' "$(<$HOME/zinit.log)"
+  assert_contains 'zinit cdreplay -q' "$(<$HOME/zinit.log)"
+}
