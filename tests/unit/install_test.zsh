@@ -110,3 +110,15 @@ test_lazy_restore_fails_and_keeps_lockfile_when_second_restore_rewrites_it() {
   assert_eq pinned "$(<$HOME/lock.json)"
   assert_contains 'not all at their lazy-lock.json commits' "$out"
 }
+
+test_from_without_value_is_a_usage_error() {
+  source $GDAAS_ROOT/lib/cmd/install.zsh
+  local out st=0
+  out=$(cmd::install --from 2>&1) || st=$?
+  assert_eq 2 $st
+  assert_contains '--from needs a bundle file or directory' "$out"
+  st=0; out=$(cmd::install --from= 2>&1) || st=$?
+  assert_eq 2 $st
+  st=0; out=$(cmd::install --from '' 2>&1) || st=$?
+  assert_eq 2 $st
+}

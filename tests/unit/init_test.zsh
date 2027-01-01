@@ -42,3 +42,47 @@ test_no_helper_variables_leak() {
   config 'GDAAS_MODULES=(); GDAAS_AUTO_INSTALL=0'
   assert_eq '' "$(zsh -fc "source $GDAAS_ROOT/init.zsh 2>/dev/null; print -l \${(k)parameters[(I)_gdaas_*]}")"
 }
+
+test_survives_ksharrays_and_posix_identifiers() {
+  config 'GDAAS_MODULES=(one two); GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(gum)'
+  module one 'ONE=1'
+  module two 'TWO=2'
+  local cmd="source $GDAAS_ROOT/init.zsh 2>&1; print ONE=\$ONE TWO=\$TWO; print NPATH=\${#path[@]}"
+  local base=$(PATH=/usr/bin:/bin:/usr/sbin zsh -fc "$cmd" | grep NPATH)
+  local out=$(PATH=/usr/bin:/bin:/usr/sbin zsh -fc "setopt ksharrays posix_identifiers; $cmd")
+  assert_contains 'ONE=1 TWO=2' "$out"
+  assert_contains "$base" "$out"
+  [[ $out != *'bad math'* ]] || { print -ru2 -- "    $out"; return 1 }
+}
+
+test_ksharrays_lists_every_missing_tool() {
+  config 'GDAAS_MODULES=(); GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(gum)'
+  local out=$(PATH=/usr/bin:/bin zsh -fc "setopt ksharrays; source $GDAAS_ROOT/init.zsh" 2>&1)
+  assert_contains 'tools missing (' "$out"
+  assert_contains 'nvim' "$out"
+  assert_contains 'fzf' "$out"
+  [[ $out != *'bad output format'* ]] || { print -ru2 -- "    $out"; return 1 }
+}
+
+test_ksharrays_reports_every_warning() {
+  config 'GDAAS_MODULES=(nope1 nope2); GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(gum)'
+  local out=$(PATH=/usr/bin:/bin zsh -fc "setopt ksharrays; source $GDAAS_ROOT/init.zsh" 2>&1)
+  assert_contains "unknown module 'nope1'" "$out"
+  assert_contains "unknown module 'nope2'" "$out"
+}
+
+test_shipped_modules_end_with_return_0() {
+  local f last
+  for f in $GDAAS_ROOT/modules/*.zsh; do
+    last=$(tail -n 1 $f)
+    [[ $last == 'return 0' ]] || { print -ru2 -- "    ${f:t} ends with: $last"; return 1 }
+  done
+}
+
+test_sourcing_libs_keeps_user_options() {
+  local f out
+  for f in core os autoinstall zinit tools; do
+    out=$(zsh -fc "setopt ksharrays; source $GDAAS_ROOT/lib/core.zsh; source $GDAAS_ROOT/lib/$f.zsh 2>/dev/null; [[ -o ksharrays ]] && print kept")
+    assert_eq kept "$out" "lib/$f.zsh"
+  done
+}
