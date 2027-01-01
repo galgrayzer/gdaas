@@ -69,3 +69,79 @@ test_readme_documents_every_command_and_option() {
     done
   done
 }
+
+# claude: the status line script is linked and settings.json points at it.
+_claude_cmd() { jq -r '.statusLine.command // empty' $HOME/.claude/settings.json }
+
+test_claude_creates_link_and_settings() {
+  links::apply claude
+  assert_eq linked "$(links::status claude)"
+  local real=( $HOME/.claude/statusline.sh(:A) )
+  assert_eq ${GDAAS_ROOT:A}/config/claude/statusline.sh $real[1]
+  assert_eq $HOME/.claude/statusline.sh "$(_claude_cmd)"
+  assert_eq command "$(jq -r .statusLine.type $HOME/.claude/settings.json)"
+  links::apply claude   # idempotent
+  assert_eq $HOME/.claude/statusline.sh "$(_claude_cmd)"
+}
+
+test_claude_keeps_other_settings() {
+  mkdir -p $HOME/.claude
+  print '{"model":"opus","permissions":{"allow":["Bash"]}}' > $HOME/.claude/settings.json
+  chmod 600 $HOME/.claude/settings.json
+  links::apply claude
+  assert_eq opus "$(jq -r .model $HOME/.claude/settings.json)"
+  assert_eq Bash "$(jq -r '.permissions.allow[0]' $HOME/.claude/settings.json)"
+  assert_eq $HOME/.claude/statusline.sh "$(_claude_cmd)"
+  assert_eq 600 "$(stat -f %Lp $HOME/.claude/settings.json 2>/dev/null || stat -c %a $HOME/.claude/settings.json)"
+  assert_eq '' "$(print $HOME/.claude/settings.json.*(N))" "temp file left behind"
+  links::remove claude
+  assert_eq null "$(jq -c .statusLine $HOME/.claude/settings.json)"
+  assert_eq opus "$(jq -r .model $HOME/.claude/settings.json)"
+}
+
+test_claude_leaves_a_different_statusline() {
+  mkdir -p $HOME/.claude
+  print '{"statusLine":{"type":"command","command":"/mine.sh"}}' > $HOME/.claude/settings.json
+  local out=$(links::apply claude 2>&1)
+  assert_contains 'already has a statusLine' "$out"
+  assert_eq /mine.sh "$(_claude_cmd)"
+  links::remove claude
+  assert_eq /mine.sh "$(_claude_cmd)"
+}
+
+test_claude_remove_restores_backup_and_keeps_its_setting() {
+  mkdir -p $HOME/.claude
+  print mine > $HOME/.claude/statusline.sh
+  print "{\"statusLine\":{\"type\":\"command\",\"command\":\"$HOME/.claude/statusline.sh\"}}" > $HOME/.claude/settings.json
+  links::apply claude
+  assert_eq mine "$(<$HOME/.claude/statusline.sh.gdaas-bak)"
+  links::remove claude
+  assert_eq mine "$(<$HOME/.claude/statusline.sh)"
+  # The restored script is still at that path, so the setting still applies.
+  assert_eq $HOME/.claude/statusline.sh "$(_claude_cmd)"
+}
+
+test_claude_remove_deletes_our_key() {
+  links::apply claude
+  links::remove claude
+  assert_fail test -e $HOME/.claude/statusline.sh
+  assert_eq missing "$(links::status claude)"
+  assert_eq '{}' "$(jq -c . $HOME/.claude/settings.json)"
+}
+
+test_claude_refuses_invalid_settings() {
+  mkdir -p $HOME/.claude
+  print 'not json' > $HOME/.claude/settings.json
+  assert_fail links::apply claude
+  assert_eq 'not json' "$(<$HOME/.claude/settings.json)"
+}
+
+test_claude_without_jq_prints_the_json() {
+  mkdir -p $HOME/bin
+  local b; for b in mkdir ln mv rm; do ln -s $(whence -p $b) $HOME/bin/$b; done
+  local out=$(PATH=$HOME/bin; links::apply claude 2>&1)
+  assert_contains '"statusLine"' "$out"
+  assert_contains "$HOME/.claude/statusline.sh" "$out"
+  assert_fail test -e $HOME/.claude/settings.json
+  assert_eq linked "$(links::status claude)"
+}
