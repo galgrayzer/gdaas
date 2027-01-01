@@ -40,8 +40,10 @@ under some options once your shell is running.
 - `~/.config/gdaas/config.zsh`: settings, read before anything loads.
   `gdaas config` edits a marked block in it; the rest is yours.
   - `GDAAS_MODULES` — modules in load order. Default:
-    `history keybindings plugins omz completion widgets prompt tools aliases git`.
+    `history dirs keybindings plugins omz completion widgets prompt tools aliases git`.
     `omz`, `completion`, `widgets` and `prompt` need `plugins`; `widgets` must come after `completion`.
+    `dirs` lets you change directory without `cd`: type `..`, `~` or any directory path alone;
+    `-` goes back, `...`/`....` go up two/three levels, and `cd -<n>` picks from the directory stack.
   - `GDAAS_OMZ_PLUGINS` — Oh My Zsh plugins (`archlinux` loads only on Arch).
   - `GDAAS_SKIP_TOOLS` — tools not to install (`nvim fzf eza bat rg zoxide lazygit gum font`).
   - `GDAAS_LINKS` — configs to manage.

@@ -122,3 +122,25 @@ test_completion_skips_insecure_fpath_dirs_silently() {
   assert_contains compdef=1 "$out"
   [[ $out != *aborted* && $out != *insecure* && $out != *"can't open terminal"* ]] || { print -u2 "unexpected compinit output: $out"; return 1; }
 }
+
+test_dirs_changes_directory_without_cd() {
+  assert_eq $'autocd autopushd pushdignoredups pushdminus' \
+    "$(run "source $M/dirs.zsh; for o in autocd autopushd pushdignoredups pushdminus; do [[ -o \$o ]] && print -n \"\$o \"; done" | sed 's/ $//')"
+  assert_eq $'-=\'cd -\'\n...=\'cd ../..\'\n....=\'cd ../../..\'' "$(run "source $M/dirs.zsh; alias -- -; alias ...; alias ....")"
+}
+
+# autocd runs in interactive shells only; `..` alone must land in the parent.
+test_dirs_autocd_and_dash_in_an_interactive_shell() {
+  mkdir -p $HOME/a/b/c
+  assert_eq $'/a/b\n/a/b/c\n/a' "$(PATH=/usr/bin:/bin zsh -fi 2>/dev/null <<EOS
+source $M/dirs.zsh
+cd $HOME/a/b/c
+..
+print -r -- \${PWD#\$HOME}
+- >/dev/null
+print -r -- \${PWD#\$HOME}
+...
+print -r -- \${PWD#\$HOME}
+EOS
+)"
+}
