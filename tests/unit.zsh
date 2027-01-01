@@ -5,6 +5,10 @@
 emulate -R zsh
 ROOT=${0:a:h:h}
 if [[ $(uname -s) == Darwin ]]; then export LC_ALL=en_US.UTF-8; else export LC_ALL=C.UTF-8; fi
+# Same environment on every machine: the paths follow the throwaway HOME only if
+# nothing from the caller's environment overrides them (GitHub's Linux runners
+# export XDG_CONFIG_HOME=/home/runner/.config).
+unset -m 'XDG_*' 'GDAAS_*' ZDOTDIR ZINIT_HOME
 integer pass=0 fail=0
 local file t tmp out disc disc_st disc_err
 for file in $ROOT/tests/unit/*${1:-}*_test.zsh(N); do
