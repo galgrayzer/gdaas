@@ -51,7 +51,7 @@ grep -qF 'source ~/.gdaas/init.zsh' $HOME/.zshrc || { print "MISSING .zshrc line
 # A new interactive shell, as the user gets it: .zshrc sources init.zsh.
 # It must be silent on stderr (warnings, "can't change option: zle", ...).
 err=$(mktemp)
-zsh -ic 'for t in nvim fzf eza bat rg zoxide lazygit gum; do (( $+commands[$t] )) || { print "MISSING $t"; exit 1 }; done; alias l >/dev/null || { print "MISSING alias l"; exit 1 }; print SHELL-OK' </dev/null 2>$err >$err.out || true
+zsh -ic 'for t in nvim fzf eza bat rg zoxide lazygit gum jq; do (( $+commands[$t] )) || { print "MISSING $t"; exit 1 }; done; alias l >/dev/null || { print "MISSING alias l"; exit 1 }; print SHELL-OK' </dev/null 2>$err >$err.out || true
 cat $err.out
 if [[ -s $err ]]; then print "STDERR from the interactive shell:"; cat $err; exit 1; fi
 grep -qx SHELL-OK $err.out || exit 1

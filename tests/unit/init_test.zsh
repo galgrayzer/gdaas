@@ -89,7 +89,7 @@ test_sourcing_libs_keeps_user_options() {
 
 # The shipped modules, zinit replaced by a stub that logs its calls (no network).
 _init_default_modules() { # <setopt line run before init>
-  config 'GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(nvim fzf eza bat rg zoxide lazygit gum)'
+  config 'GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(nvim fzf eza bat rg zoxide lazygit gum jq)'
   mkdir -p $HOME/.local/share/zinit/zinit.git
   print -r -- "zinit() { print -r -- \"zinit \$*\" >> $HOME/zinit.log }" > $HOME/.local/share/zinit/zinit.git/zinit.zsh
   PATH=/usr/bin:/bin zsh -fc "$1
@@ -118,7 +118,7 @@ test_default_modules_load_under_ksharrays_and_keep_user_options() {
 # A fatal error (not just `return 1`) in a user file used to abort init.zsh and
 # the rest of .zshrc in an interactive shell, silently.
 test_fatal_error_in_a_module_or_user_file_does_not_stop_the_shell() {
-  config 'GDAAS_MODULES=(bad good); GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(nvim fzf eza bat rg zoxide lazygit gum)
+  config 'GDAAS_MODULES=(bad good); GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(nvim fzf eza bat rg zoxide lazygit gum jq)
 : ${nosuchvar?config-boom}'
   module bad ': ${nosuchvar?module-boom}'
   module good 'GOOD=1'
@@ -132,7 +132,7 @@ test_fatal_error_in_a_module_or_user_file_does_not_stop_the_shell() {
 }
 
 test_user_files_ending_on_a_false_condition_are_not_failures() {
-  config 'GDAAS_MODULES=(); GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(nvim fzf eza bat rg zoxide lazygit gum); [[ -e /nonexistent ]] && X=1'
+  config 'GDAAS_MODULES=(); GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(nvim fzf eza bat rg zoxide lazygit gum jq); [[ -e /nonexistent ]] && X=1'
   print -r -- '[[ -e /nonexistent ]] && Y=1' > $HOME/.config/gdaas/local.zsh
   assert_eq ok "$(zsh -fc "source $GDAAS_ROOT/init.zsh && print ok" 2>&1)"
 }
@@ -140,7 +140,7 @@ test_user_files_ending_on_a_false_condition_are_not_failures() {
 # Shell start never downloads: without zinit, plugins.zsh fails (one grouped
 # warning pointing at `gdaas doctor`) instead of cloning zinit at HEAD.
 test_shell_start_does_not_clone_zinit() {
-  config 'GDAAS_MODULES=(plugins); GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(nvim fzf eza bat rg zoxide lazygit gum)'
+  config 'GDAAS_MODULES=(plugins); GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(nvim fzf eza bat rg zoxide lazygit gum jq)'
   git init --quiet $HOME/zinit-src
   print 'zinit() { :; }' > $HOME/zinit-src/zinit.zsh
   git -C $HOME/zinit-src add -A; git -C $HOME/zinit-src -c user.name=t -c user.email=t@t commit --quiet -m one

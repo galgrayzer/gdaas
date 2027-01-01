@@ -68,10 +68,15 @@ fetch::install_tool() { # <tool> <target> — install a pinned Linux tool into ~
   local tool=$1 target=$2 file tmp bin=${GDAAS_TOOL[${1}:bin]}
   local -a found
   file=$(fetch::asset $tool $target) || return 1
+  mkdir -p -- $GDAAS_BIN
+  if [[ ${GDAAS_TOOL[${tool}:kind]} == raw ]]; then
+    cp -- $file $GDAAS_BIN/$bin && chmod 755 $GDAAS_BIN/$bin || return 1
+    tools::mark_installed $tool
+    return 0
+  fi
   tmp=$(mktemp -d)
   {
     fetch::unpack $file $tmp || return 1
-    mkdir -p -- $GDAAS_BIN
     case ${GDAAS_TOOL[${tool}:kind]} in
       tree)
         found=($tmp/*(N/))

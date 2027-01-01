@@ -1,7 +1,7 @@
 # GDaaS — galg-dev as a service
 
 My terminal setup as a repo: zsh with Powerlevel10k, zinit plugins, Oh My Zsh
-plugins, LazyVim, fzf, zoxide, eza, bat, ripgrep, lazygit, gum, tmux, a Nerd
+plugins, LazyVim, fzf, zoxide, eza, bat, ripgrep, lazygit, gum, jq, tmux, a Nerd
 Font, shared git settings and a Claude Code status line. Works on macOS and
 Linux (Debian/Ubuntu, Arch, Fedora), without sudo, and on air-gapped machines.
 
@@ -18,13 +18,15 @@ at the top of `~/.zshrc`. Your old `.zshrc` is kept below it (and backed up to
 
 GDaaS is a zsh setup: zsh must be your login shell (`chsh -s $(command -v zsh)`).
 The installer puts its tools in `~/.local/bin` and replaces a tool of the same
-name already there (`nvim`, `fzf`, `eza`, `bat`, `rg`, `zoxide`, `lazygit`, `gum`).
+name already there (`nvim`, `fzf`, `eza`, `bat`, `rg`, `zoxide`, `lazygit`, `gum`, `jq`).
 
 Set unusual shell options (`ksharrays`, `nounset`, ...) *after* the source line:
 GDaaS loads its modules under zsh's default options, but upstream plugins break
 under some options once your shell is running.
 
 ## The gdaas command
+
+`gdaas <Tab>` completes subcommands, their options and link names.
 
 | command | what it does |
 |---|---|
@@ -45,7 +47,7 @@ under some options once your shell is running.
     `dirs` lets you change directory without `cd`: type `..`, `~` or any directory path alone;
     `-` goes back, `...`/`....` go up two/three levels, and `cd -<n>` picks from the directory stack.
   - `GDAAS_OMZ_PLUGINS` — Oh My Zsh plugins (`archlinux` loads only on Arch).
-  - `GDAAS_SKIP_TOOLS` — tools not to install (`nvim fzf eza bat rg zoxide lazygit gum font`).
+  - `GDAAS_SKIP_TOOLS` — tools not to install (`nvim fzf eza bat rg zoxide lazygit gum jq font`).
   - `GDAAS_LINKS` — configs to manage.
   - `GDAAS_AUTO_INSTALL=0` — never install from a new shell.
   - `GDAAS_PROMPT=none` — no Powerlevel10k.

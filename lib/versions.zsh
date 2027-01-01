@@ -5,6 +5,7 @@ typeset -gA GDAAS_VERSION=(
   font 3.5.1
   fzf 0.77.0
   gum 2.0.2
+  jq 1.8.2
   lazygit 0.69.0
   nvim 0.13.0
   rg 16.0.0
@@ -23,6 +24,8 @@ typeset -gA GDAAS_SHA256=(
   gum_2.0.2_Linux_arm64.tar.gz 8ebf8b54ec1e8c81f2bb58b59ff9b70998186a4d11375f0cf357b80e0ccfa1d5
   gum_2.0.2_Linux_x86_64.tar.gz d842e06d93dbed90af48cb8dd10698db6f22e331fc40346bb37bbc753109edc2
   JetBrainsMono.tar.xz 04d5e8f903693f9dd13e16f867e994834e681eb3c72c0d337a770dcda09010cf
+  jq-linux-amd64 b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f
+  jq-linux-arm64 8b85c817833814ddca00a144c33705546355afccf0cf39b188f3cdb48b852309
   lazygit_0.69.0_linux_arm64.tar.gz ab0770a6fc15f30642f0840b7fa36c50f718b153c4c1d5f81516249b8b3f6f93
   lazygit_0.69.0_linux_x86_64.tar.gz d4455e225c3bf0647175fec5469ba0bd0e356f165d6606c0ea7691d7d1f08108
   nvim-linux-arm64.tar.gz 2b7008f7f7dbf794b5d9e9a21422d629b4e46df98954b67eca1e0700c21f98b8

@@ -144,3 +144,30 @@ print -r -- \${PWD#\$HOME}
 EOS
 )"
 }
+
+# compinit -C may reuse a dump from before completions/_gdaas existed, so the
+# module registers it with compdef itself.
+test_completion_registers_gdaas() {
+  assert_eq _gdaas "$(run "GDAAS_ROOT=$GDAAS_ROOT; source $M/completion.zsh; print -r -- \${_comps[gdaas]}" 2>/dev/null)"
+  assert_ok zsh -n $GDAAS_ROOT/completions/_gdaas
+}
+
+# Drive real <Tab> completion in a pty: subcommands, link names, options.
+test_gdaas_completion_candidates() {
+  zmodload zsh/zpty
+  complete() { # <line> → screen text after two tabs
+    local out= chunk; integer i
+    zpty gc "GDAAS_ROOT=$GDAAS_ROOT TERM=dumb zsh -f -i"
+    zpty -w gc "PS1='> '; fpath=($GDAAS_ROOT/completions \$fpath); autoload -Uz compinit; compinit -u -D; compdef _gdaas gdaas; zstyle ':completion:*' list-prompt ''; LISTMAX=0"
+    sleep 0.5; while zpty -rt gc chunk 2>/dev/null; do :; done
+    zpty -w -n gc "$1"$'\t'; sleep 0.5; zpty -w -n gc $'\t'; sleep 1
+    for i in {1..20}; do zpty -rt gc chunk 2>/dev/null && out+=$chunk || sleep 0.05; done
+    zpty -d gc
+    print -r -- $out
+  }
+  local o
+  o=$(complete 'gdaas ');           assert_contains doctor "$o"; assert_contains unlink "$o"
+  o=$(complete 'gdaas link ');      assert_contains claude "$o"; assert_contains gitconfig "$o"
+  o=$(complete 'gdaas update --');  assert_contains --plugins "$o"
+  o=$(complete 'gdaas bundle --target '); assert_contains linux-arm64 "$o"
+}

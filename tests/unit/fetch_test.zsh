@@ -59,6 +59,20 @@ test_install_tree_tool_links_bin() {
   assert_ok test -d $GDAAS_TOOLS_DIR/big/bin
 }
 
+test_install_raw_tool_copies_the_asset() {
+  local dir=$HOME/server/me/rawt/releases/download/v1.0
+  mkdir -p $dir
+  print '#!/bin/sh\necho raw' > $dir/rawt-linux-amd64
+  GDAAS_TOOL[rawt:repo]=me/rawt; GDAAS_TOOL[rawt:tag]='v{v}'; GDAAS_TOOL[rawt:bin]=rawt
+  GDAAS_TOOL[rawt:kind]=raw; GDAAS_TOOL[rawt:linux-x86_64]=rawt-linux-amd64
+  GDAAS_VERSION[rawt]=1.0
+  GDAAS_SHA256[rawt-linux-amd64]=$(fetch::sha256 $dir/rawt-linux-amd64)
+  GDAAS_RELEASE_BASE=file://$HOME/server
+  fetch::install_tool rawt linux-x86_64
+  assert_eq raw "$($HOME/.local/bin/rawt)"
+  assert_eq 1.0 "$(tools::installed_version rawt)"
+}
+
 test_checksum_mismatch_is_rejected_and_removed() {
   fake_release bad bin bad-linux.tar.gz
   GDAAS_SHA256[bad-linux.tar.gz]=0000

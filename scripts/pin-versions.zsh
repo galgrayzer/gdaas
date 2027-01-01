@@ -25,8 +25,7 @@ latest() { # <tool> → version from the latest GitHub release
   local tag
   tag=$(curl -fsSL https://api.github.com/repos/${GDAAS_TOOL[${1}:repo]}/releases/latest \
     | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p')
-  [[ ${GDAAS_TOOL[${1}:tag]} == v* ]] && tag=${tag#v}
-  print -r -- $tag
+  print -r -- ${tag#${GDAAS_TOOL[${1}:tag]%%\{v\}*}}   # v1.2 → 1.2, jq-1.8 → 1.8
 }
 
 if [[ -n ${want[zinit]:-} ]]; then GDAAS_ZINIT_REF=${want[zinit]}

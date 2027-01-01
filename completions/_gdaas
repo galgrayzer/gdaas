@@ -1,0 +1,39 @@
+#compdef gdaas
+# Completion for the gdaas command. Subcommands come from lib/cmd/*.zsh; link
+# names from lib/links.zsh, so new ones complete without editing this file.
+
+local root=${GDAAS_ROOT:-${${(%):-%x}:a:h:h}}
+local -a cmds links
+local -A desc=(
+  install 'install or repair everything'
+  update  'pull the repo, update plugins, re-install'
+  doctor  'check tools, links, font and startup time'
+  link    'apply config links'
+  unlink  'remove config links'
+  config  'choose modules, plugins, tools and links'
+  bundle  'build an air-gapped bundle'
+  help    'show usage'
+)
+local c
+for c in $root/lib/cmd/*.zsh(N:t:r); do cmds+=("$c:${desc[$c]:-}"); done
+
+_gdaas_links() {
+  local -a names
+  names=(${(f)"$(zsh -fc 'source $1/lib/links.zsh 2>/dev/null; print -l ${(ok)GDAAS_LINK_SRC}' _ $root)"})
+  _values -w 'link' $names
+}
+
+if (( CURRENT == 2 )); then
+  _describe -t commands 'gdaas command' cmds
+  return
+fi
+
+# Drop "gdaas" so _arguments sees the subcommand as the command word.
+shift words; (( CURRENT-- ))
+case $words[1] in
+  install) _arguments '--from=[install from a bundle]:bundle:_files -g "*.tar.gz(-.) *(-/)"' ;;
+  update)  _arguments '--self[pull the repo only]' '--plugins[update plugins only]' '--tools[re-install tools only]' ;;
+  link|unlink) _gdaas_links ;;
+  config)  (( CURRENT == 2 )) && _values 'action' 'edit[open the config file]' 'path[print its path]' ;;
+  bundle)  _arguments '--target=[target platform]:target:(linux-x86_64 linux-arm64)' '--out=[output file]:file:_files' ;;
+esac
