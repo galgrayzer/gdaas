@@ -87,6 +87,7 @@ tools::is_current() { # <tool>
 }
 
 gdaas::missing_tools() { # sets reply=(tools whose binary is not on PATH)
+  emulate -L zsh
   reply=()
   local t
   for t in ${GDAAS_TOOLS:|GDAAS_SKIP_TOOLS}; do

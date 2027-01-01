@@ -47,11 +47,21 @@ test_survives_ksharrays_and_posix_identifiers() {
   config 'GDAAS_MODULES=(one two); GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(gum)'
   module one 'ONE=1'
   module two 'TWO=2'
-  local out=$(PATH=/usr/bin:/bin zsh -fc "setopt ksharrays posix_identifiers; source $GDAAS_ROOT/init.zsh 2>&1; print ONE=\$ONE TWO=\$TWO; print \${path[@]}")
+  local cmd="source $GDAAS_ROOT/init.zsh 2>&1; print ONE=\$ONE TWO=\$TWO; print NPATH=\${#path[@]}"
+  local base=$(PATH=/usr/bin:/bin:/usr/sbin zsh -fc "$cmd" | grep NPATH)
+  local out=$(PATH=/usr/bin:/bin:/usr/sbin zsh -fc "setopt ksharrays posix_identifiers; $cmd")
   assert_contains 'ONE=1 TWO=2' "$out"
-  assert_contains '/usr/bin' "$out"
-  assert_contains '/bin' "$out"
+  assert_contains "$base" "$out"
   [[ $out != *'bad math'* ]] || { print -ru2 -- "    $out"; return 1 }
+}
+
+test_ksharrays_lists_every_missing_tool() {
+  config 'GDAAS_MODULES=(); GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(gum)'
+  local out=$(PATH=/usr/bin:/bin zsh -fc "setopt ksharrays; source $GDAAS_ROOT/init.zsh" 2>&1)
+  assert_contains 'tools missing (' "$out"
+  assert_contains 'nvim' "$out"
+  assert_contains 'fzf' "$out"
+  [[ $out != *'bad output format'* ]] || { print -ru2 -- "    $out"; return 1 }
 }
 
 test_ksharrays_reports_every_warning() {
