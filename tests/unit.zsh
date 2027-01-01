@@ -6,10 +6,19 @@ emulate -R zsh
 ROOT=${0:a:h:h}
 if [[ $(uname -s) == Darwin ]]; then export LC_ALL=en_US.UTF-8; else export LC_ALL=C.UTF-8; fi
 integer pass=0 fail=0
-local file t tmp out
+local file t tmp out disc disc_st
 for file in $ROOT/tests/unit/*${1:-}*_test.zsh(N); do
   print -P "%B${file:t}%b"
-  for t in ${(f)"$(zsh -fc "source ${(q)file}; print -l \${(ok)functions[(I)test_*]}" 2>/dev/null)"}; do
+  tmp=$(mktemp -d)
+  disc=$(cd $tmp && HOME=$tmp GDAAS_ROOT=$ROOT GDAAS_UI_COLOR=0 \
+    zsh -fc "source ${(q)ROOT}/tests/lib/assert.zsh; source ${(q)file} || exit 1; print -l \${(ok)functions[(I)test_*]}" 2>&1)
+  disc_st=$?
+  rm -rf -- $tmp
+  if (( disc_st != 0 )) || [[ -z $disc ]]; then
+    print -P "  %F{red}✗%f test discovery failed: ${file:t}"
+    print -r -- "${disc:-no test_* functions defined}" | sed 's/^/    /'; (( fail++ )); continue
+  fi
+  for t in ${(f)disc}; do
     [[ -z $t ]] && continue
     tmp=$(mktemp -d)
     if out=$(cd $tmp && HOME=$tmp GDAAS_ROOT=$ROOT GDAAS_UI_COLOR=0 \
