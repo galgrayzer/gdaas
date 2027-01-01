@@ -70,3 +70,24 @@ test_build_restores_nvim_plugins_from_the_shipped_clone() {
   assert_eq committed "$(<$HOME/seen)"
   assert_file $HOME/out.tar.gz
 }
+
+# zinit installs completions as absolute links into the plugin directory; in a
+# bundle they point into the builder's deleted temp dir.
+test_use_repoints_completion_links() {
+  GDAAS_UNAME_S=Linux; GDAAS_UNAME_M=x86_64
+  local b=$(fake_bundle linux-x86_64)
+  mkdir -p $b/zinit/plugins/zsh-users---zsh-completions/src $b/zinit/completions
+  print '#compdef ab' > $b/zinit/plugins/zsh-users---zsh-completions/src/_ab
+  ln -s /tmp/builder-gone/data/zinit/plugins/zsh-users---zsh-completions/src/_ab $b/zinit/completions/_ab
+  ln -s /usr/share/zsh/functions/_other $b/zinit/completions/_other
+  print '#compdef zinit' > $b/zinit/zinit.git/_zinit
+  mkdir -p $b/zinit/plugins/_local---zinit
+  ln -s /tmp/builder-gone/data/zinit/zinit.git/_zinit $b/zinit/plugins/_local---zinit/_zinit
+  ln -s /tmp/builder-gone/data/zinit/plugins/_local---zinit/_zinit $b/zinit/completions/_zinit
+  bundle::use $b >/dev/null
+  local c=$HOME/.local/share/zinit/completions
+  assert_eq $HOME/.local/share/zinit/plugins/zsh-users---zsh-completions/src/_ab "$(readlink $c/_ab)"
+  assert_eq '#compdef ab' "$(<$c/_ab)"
+  assert_eq '#compdef zinit' "$(<$c/_zinit)"
+  assert_eq /usr/share/zsh/functions/_other "$(readlink $c/_other)"
+}

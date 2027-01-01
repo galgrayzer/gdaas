@@ -64,6 +64,20 @@ bundle::build() { # <target> <out>
 
 # A tarball is unpacked into GDAAS_BUNDLE_TMP, which the caller removes after
 # the install (GDAAS_CACHE points into it).
+bundle::repoint_links() { # <zinit dir> — absolute links zinit made on the builder
+  # completions/_ab -> <builder>/zinit/plugins/.../_ab, and the chain
+  # completions/_zinit -> <builder>/zinit/plugins/_local---zinit/_zinit -> <builder>/zinit/zinit.git/_zinit
+  emulate -L zsh -o extended_glob
+  local l t
+  for l in $1/**/*(ND@); do
+    t=$(readlink -- $l)
+    [[ $t == /* && ! -e $t && ! -L $t ]] || continue
+    [[ $t == (#b)*/zinit/((plugins|zinit.git|snippets|completions)/*) ]] || continue
+    ln -sfn -- $1/$match[1] $l
+  done
+  return 0
+}
+
 bundle::use() { # <tarball or directory>
   local src=$1 dir tmp data=${XDG_DATA_HOME:-$HOME/.local/share}
   local -a found
@@ -84,6 +98,7 @@ bundle::use() { # <tarball or directory>
   typeset -g GDAAS_ROOT=$HOME/.gdaas
   mkdir -p -- $data/zinit $data/nvim
   cp -R -- $dir/zinit/. $data/zinit/ || return 1
+  bundle::repoint_links $data/zinit
   cp -R -- $dir/nvim-data/. $data/nvim/ || return 1
   typeset -g GDAAS_CACHE=$dir
   export GDAAS_OFFLINE=1
