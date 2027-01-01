@@ -9,6 +9,7 @@ typeset -ga GDAAS_ZINIT_PLUGINS=(
 
 # gdaas::zinit_ensure — clone zinit if it is missing (not when offline).
 gdaas::zinit_ensure() {
+  emulate -L zsh
   [[ -r $ZINIT_HOME/zinit.zsh ]] && return 0
   [[ ${GDAAS_OFFLINE:-0} == 1 ]] && return 1
   mkdir -p -- ${ZINIT_HOME:h}

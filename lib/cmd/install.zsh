@@ -4,8 +4,10 @@ cmd::install() { # [--from <bundle>]
   local from=''
   while (( $# )); do
     case $1 in
-      --from) from=${2:-}; shift $(( $# > 1 ? 2 : 1 )) ;;
-      --from=*) from=${1#*=}; shift ;;
+      --from) from=${2:-}; shift $(( $# > 1 ? 2 : 1 ))
+        [[ -n $from ]] || { ui::error "--from needs a bundle file or directory"; return 2 } ;;
+      --from=*) from=${1#*=}; shift
+        [[ -n $from ]] || { ui::error "--from needs a bundle file or directory"; return 2 } ;;
       *) ui::error "unknown option: $1"; return 2 ;;
     esac
   done

@@ -8,3 +8,5 @@ for _gdaas_p in $GDAAS_OMZ_PLUGINS; do
   zinit snippet OMZP::$_gdaas_p
 done
 unset _gdaas_p
+
+return 0
