@@ -51,3 +51,15 @@ test_failure_leaves_no_installed_marker() {
   assert_eq 1 $st
   assert_fail test -e $GDAAS_STATE/installed
 }
+
+test_from_without_value_is_a_usage_error() {
+  source $GDAAS_ROOT/lib/cmd/install.zsh
+  local out st=0
+  out=$(cmd::install --from 2>&1) || st=$?
+  assert_eq 2 $st
+  assert_contains '--from needs a bundle file or directory' "$out"
+  st=0; out=$(cmd::install --from= 2>&1) || st=$?
+  assert_eq 2 $st
+  st=0; out=$(cmd::install --from '' 2>&1) || st=$?
+  assert_eq 2 $st
+}

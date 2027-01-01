@@ -9,8 +9,8 @@ gdaas::should_auto_install() {
 
 gdaas::auto_install() {
   gdaas::should_auto_install || return 0
-  mkdir -p -- $GDAAS_STATE
-  : >| $GDAAS_STATE/auto-install-done
+  mkdir -p -- $GDAAS_STATE 2>/dev/null || return 0
+  : >| $GDAAS_STATE/auto-install-done 2>/dev/null || return 0
   if ! gdaas::online; then
     print -ru2 -- "gdaas: offline, so the first-time install was skipped."
     print -ru2 -- "       Air-gapped? Run 'gdaas install --from <bundle>'. Otherwise run 'gdaas install' once online."
@@ -18,4 +18,6 @@ gdaas::auto_install() {
   fi
   print -r -- "gdaas: first run on this machine, installing (once; later use 'gdaas install')"
   zsh $GDAAS_ROOT/bin/gdaas install
+  print -r -- "gdaas: run 'gdaas doctor' any time to check this machine"
+  return 0
 }

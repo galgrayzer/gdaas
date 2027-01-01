@@ -51,7 +51,7 @@ cmd::doctor() {
   ms=$(( (EPOCHREALTIME - start) * 1000 / 3 ))
   if (( ms < 100 )); then ui::step ok startup "${ms}ms" "target < 100ms"
   elif (( ms < 300 )); then ui::step warn startup "${ms}ms" "target < 100ms"
-  else ui::step fail startup "${ms}ms" "slow; try 'zsh -xi -c exit' to see why"; fi
+  else ui::step fail startup "${ms}ms" "slow; try 'zsh -xi -c exit' to see why"; (( problems++ )); fi
 
   print
   if (( problems == 0 )); then ui::ok "all good"; return 0; fi
