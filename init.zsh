@@ -5,8 +5,17 @@ typeset -g GDAAS_ROOT=${GDAAS_ROOT:-${${(%):-%x}:a:h}}
 source $GDAAS_ROOT/lib/core.zsh
 source $GDAAS_ROOT/lib/os.zsh
 source $GDAAS_ROOT/defaults.zsh
-[[ -r $GDAAS_CONFIG_DIR/config.zsh ]] && source $GDAAS_CONFIG_DIR/config.zsh
 typeset -ga _gdaas_warnings=()
+# User files and modules are sourced inside `{ } always { TRY_BLOCK_ERROR=0 }`:
+# a fatal error in one (`${x?}`, a bad substitution) would otherwise abort the
+# rest of init.zsh and of .zshrc in an interactive shell, with no warning.
+# (config.zsh and local.zsh may end on a false condition; only modules report
+# failure through their status.)
+if [[ -r $GDAAS_CONFIG_DIR/config.zsh ]]; then
+  _gdaas_e=1
+  { source $GDAAS_CONFIG_DIR/config.zsh; _gdaas_e=0 } always { TRY_BLOCK_ERROR=0 }
+  (( _gdaas_e )) && _gdaas_warnings+=("${GDAAS_CONFIG_DIR/#$HOME/~}/config.zsh failed to load")
+fi
 
 # PATH: Homebrew's environment first, then our tools and CLI in front of it.
 if [[ -z ${HOMEBREW_PREFIX:-} ]]; then
@@ -50,8 +59,10 @@ for _gdaas_m in "${GDAAS_MODULES[@]}"; do
   done
   if [[ -z $_gdaas_f ]]; then
     _gdaas_warnings+=("unknown module '$_gdaas_m'")
-  elif ! source $_gdaas_f; then
-    _gdaas_warnings+=("module '$_gdaas_m' failed to load")
+  else
+    _gdaas_e=1
+    { source $_gdaas_f && _gdaas_e=0 } always { TRY_BLOCK_ERROR=0 }
+    (( _gdaas_e )) && _gdaas_warnings+=("module '$_gdaas_m' failed to load")
   fi
 done
 for _gdaas_o in "${(@k)options[@]}"; do
@@ -61,7 +72,11 @@ for _gdaas_o in "${(@k)options[@]}"; do
   fi
 done
 
-[[ -r $GDAAS_CONFIG_DIR/local.zsh ]] && source $GDAAS_CONFIG_DIR/local.zsh
+if [[ -r $GDAAS_CONFIG_DIR/local.zsh ]]; then
+  _gdaas_e=1
+  { source $GDAAS_CONFIG_DIR/local.zsh; _gdaas_e=0 } always { TRY_BLOCK_ERROR=0 }
+  (( _gdaas_e )) && _gdaas_warnings+=("${GDAAS_CONFIG_DIR/#$HOME/~}/local.zsh failed to load")
+fi
 
 source $GDAAS_ROOT/lib/tools.zsh
 gdaas::missing_tools
@@ -70,4 +85,4 @@ gdaas::missing_tools
 if (( ${#_gdaas_warnings[@]} )); then
   print -ru2 -- "gdaas: ${(j:; :)_gdaas_warnings[@]} — run 'gdaas doctor'"
 fi
-unset _gdaas_b _gdaas_m _gdaas_f _gdaas_d _gdaas_o _gdaas_user_opts _gdaas_zsh_opts _gdaas_warnings
+unset _gdaas_b _gdaas_e _gdaas_m _gdaas_f _gdaas_d _gdaas_o _gdaas_user_opts _gdaas_zsh_opts _gdaas_warnings

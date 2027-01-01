@@ -114,3 +114,25 @@ test_default_modules_load_under_ksharrays_and_keep_user_options() {
   assert_contains 'zinit light romkatv/powerlevel10k' "$(<$HOME/zinit.log)"
   assert_contains 'zinit cdreplay -q' "$(<$HOME/zinit.log)"
 }
+
+# A fatal error (not just `return 1`) in a user file used to abort init.zsh and
+# the rest of .zshrc in an interactive shell, silently.
+test_fatal_error_in_a_module_or_user_file_does_not_stop_the_shell() {
+  config 'GDAAS_MODULES=(bad good); GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(nvim fzf eza bat rg zoxide lazygit gum)
+: ${nosuchvar?config-boom}'
+  module bad ': ${nosuchvar?module-boom}'
+  module good 'GOOD=1'
+  print -r -- 'LOCAL=1; : ${nosuchvar?local-boom}' > $HOME/.config/gdaas/local.zsh
+  print -r -- "source $GDAAS_ROOT/init.zsh; print rest-of-zshrc GOOD=\$GOOD LOCAL=\$LOCAL" > $HOME/.zshrc
+  local out=$(zsh -fic "source $HOME/.zshrc" 2>&1 </dev/null)
+  assert_contains 'rest-of-zshrc GOOD=1 LOCAL=1' "$out"
+  assert_contains "module 'bad' failed to load" "$out"
+  assert_contains "~/.config/gdaas/config.zsh failed to load" "$out"
+  assert_contains "~/.config/gdaas/local.zsh failed to load" "$out"
+}
+
+test_user_files_ending_on_a_false_condition_are_not_failures() {
+  config 'GDAAS_MODULES=(); GDAAS_AUTO_INSTALL=0; GDAAS_SKIP_TOOLS=(nvim fzf eza bat rg zoxide lazygit gum); [[ -e /nonexistent ]] && X=1'
+  print -r -- '[[ -e /nonexistent ]] && Y=1' > $HOME/.config/gdaas/local.zsh
+  assert_eq ok "$(zsh -fc "source $GDAAS_ROOT/init.zsh && print ok" 2>&1)"
+}
