@@ -51,6 +51,10 @@ under some options once your shell is running.
   - `GDAAS_PROMPT=none` — no Powerlevel10k.
 - `~/.config/gdaas/local.zsh`: sourced last. Machine-only PATH entries and aliases.
 - `~/.config/gdaas/modules/<name>.zsh`: your own modules; add `<name>` to `GDAAS_MODULES`.
+- Neovim autosaves modified files (on leaving insert mode, ~1s after a normal-mode
+  change, on buffer switch and focus loss) and formats on save with conform.
+  Toggle autosave with `<leader>uW` (or `vim.g.autosave = false` / `vim.b.autosave = false`),
+  formatting with `<leader>uf` (buffer) / `<leader>uF` (global).
 
 Existing files are never overwritten: they move to `<file>.gdaas-bak`, and
 `gdaas unlink` puts them back. Your name and email stay in `~/.gitconfig`; the
