@@ -100,3 +100,13 @@ test_lazy_restore_fails_when_nvim_fails() {
   fake_nvim 'exit 1'
   assert_fail install::lazy_restore $HOME/lock.json
 }
+
+test_lazy_restore_fails_and_keeps_lockfile_when_second_restore_rewrites_it() {
+  print pinned > $HOME/lock.json
+  fake_nvim 'echo latest > "$HOME/lock.json"'
+  local out st=0
+  out=$(install::lazy_restore $HOME/lock.json 2>&1) || st=$?
+  assert_eq 1 $st
+  assert_eq pinned "$(<$HOME/lock.json)"
+  assert_contains 'not all at their lazy-lock.json commits' "$out"
+}

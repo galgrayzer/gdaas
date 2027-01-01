@@ -98,11 +98,16 @@ install::plugins() {
 # lockfile changed, put it back and restore again (now with the whole spec).
 install::lazy_restore() {
   local lock=$1 saved
-  saved=$(mktemp) && cp -- $lock $saved || return 1
+  saved=$(mktemp) || return 1
   {
+    cp -- $lock $saved || return 1
     nvim --headless "+Lazy! restore" +qa || return 1
     [[ "$(<$lock)" == "$(<$saved)" ]] && return 0
-    cp -- $saved $lock && nvim --headless "+Lazy! restore" +qa
+    cp -- $saved $lock && nvim --headless "+Lazy! restore" +qa || return 1
+    [[ "$(<$lock)" == "$(<$saved)" ]] && return 0
+    cp -- $saved $lock
+    ui::warn "neovim plugins are not all at their lazy-lock.json commits (lazy-lock.json kept as is)"
+    return 1
   } always {
     rm -f -- $saved
   }

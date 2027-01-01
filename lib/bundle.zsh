@@ -1,5 +1,5 @@
 # Air-gapped bundles: everything `gdaas install` would download, in one tarball.
-gdaas::require zshrc
+gdaas::require zshrc install
 typeset -ga GDAAS_BUNDLE_TARGETS=(linux-x86_64 linux-arm64)
 
 bundle::strip_native() { # <nvim-data dir> — drop files built for the host arch
