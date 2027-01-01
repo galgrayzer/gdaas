@@ -20,7 +20,8 @@ path=($GDAAS_BIN $GDAAS_ROOT/bin $path)
 [[ -e $GDAAS_STATE/offline ]] && export GDAAS_OFFLINE=1
 typeset -g GDAAS_DISTRO=${GDAAS_DISTRO:-$(gdaas::distro)}
 
-# (Task 9: first-time install goes here.)
+source $GDAAS_ROOT/lib/autoinstall.zsh
+gdaas::auto_install
 
 # Powerlevel10k instant prompt: after anything that may print.
 if [[ $GDAAS_PROMPT == p10k && -r ${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh ]]; then
