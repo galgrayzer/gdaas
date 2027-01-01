@@ -1,10 +1,16 @@
 # Air-gapped bundles: everything `gdaas install` would download, in one tarball.
+gdaas::require zshrc install
 typeset -ga GDAAS_BUNDLE_TARGETS=(linux-x86_64 linux-arm64)
 
 bundle::strip_native() { # <nvim-data dir> — drop files built for the host arch
   rm -rf -- $1/mason $1/site/parser $1/lazy/nvim-treesitter/parser
   find $1 \( -name '*.so' -o -name '*.dylib' \) -type f -delete 2>/dev/null
   return 0
+}
+
+bundle::nvim_restore() { # <work dir> — neovim plugins into <work>/ndata
+  local -x XDG_CONFIG_HOME=$1/cfg XDG_DATA_HOME=$1/ndata XDG_STATE_HOME=$1/nstate XDG_CACHE_HOME=$1/ncache
+  install::lazy_restore $XDG_CONFIG_HOME/nvim/lazy-lock.json
 }
 
 bundle::build() { # <target> <out>
@@ -33,8 +39,7 @@ bundle::build() { # <target> <out>
 
     mkdir -p -- $work/cfg
     cp -R -- $GDAAS_ROOT/config/nvim $work/cfg/nvim
-    ui::spin "neovim plugins" env XDG_CONFIG_HOME=$work/cfg XDG_DATA_HOME=$work/ndata \
-      XDG_STATE_HOME=$work/nstate XDG_CACHE_HOME=$work/ncache nvim --headless "+Lazy! restore" +qa \
+    ui::spin "neovim plugins" bundle::nvim_restore $work \
       || { ui::step fail "neovim plugins" '' "see $GDAAS_LOG"; return 1 }
     mv -- $work/ndata/nvim $b/nvim-data
     if [[ $(gdaas::target) != $target ]]; then
@@ -82,6 +87,6 @@ bundle::use() { # <tarball or directory>
   export GDAAS_OFFLINE=1
   mkdir -p -- $GDAAS_STATE
   : >| $GDAAS_STATE/offline
-  gdaas::ensure_zshrc
+  gdaas::ensure_zshrc || return 1
   ui::ok "using bundle $(<$dir/TARGET) (offline mode)"
 }

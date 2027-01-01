@@ -13,7 +13,7 @@ update::self() {
 
 update::plugins() {
   local st=0
-  ui::spin "zsh plugins" zsh -fc "GDAAS_ROOT=${(q)GDAAS_ROOT}; source \$GDAAS_ROOT/lib/core.zsh; source \$GDAAS_ROOT/lib/zinit.zsh; gdaas::zinit_ensure && source \$ZINIT_HOME/zinit.zsh && zinit self-update && zinit update --all --quiet" || st=$?
+  ui::spin "zsh plugins" zsh -fc "GDAAS_ROOT=${(q)GDAAS_ROOT}; source \$GDAAS_ROOT/lib/core.zsh; source \$GDAAS_ROOT/lib/zinit.zsh; gdaas::zinit_ensure && gdaas::zinit_pin && source \$ZINIT_HOME/zinit.zsh && zinit update --all --quiet" || st=$?
   if (( st )); then ui::step fail "zsh plugins" '' "see $GDAAS_LOG"; return 1; fi
   ui::step ok "zsh plugins" '' "updated"
 }

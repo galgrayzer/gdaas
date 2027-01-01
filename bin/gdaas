@@ -9,6 +9,9 @@ gdaas::require ui os
 source $GDAAS_ROOT/defaults.zsh
 [[ -r $GDAAS_CONFIG_DIR/config.zsh ]] && source $GDAAS_CONFIG_DIR/config.zsh
 [[ -e $GDAAS_STATE/offline ]] && export GDAAS_OFFLINE=1
+# Our tools live in GDAAS_BIN, which PATH lacks outside a GDaaS shell (right
+# after install, in scripts, `ssh host ~/.gdaas/bin/gdaas doctor`).
+path=($GDAAS_BIN ${path:#$GDAAS_BIN})
 mkdir -p -- $GDAAS_STATE
 
 cmd=${1:-help}

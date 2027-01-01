@@ -60,3 +60,36 @@ test_zinit_modules_fail_without_zinit() {
   assert_fail zsh -fc "source $M/omz.zsh"
   assert_fail zsh -fc "source $M/widgets.zsh"
 }
+
+# Bug found by e2e: `zsh -ic cmd` without a terminal printed
+# "(eval):1: can't change option: zle" from fzf's shell integration.
+test_tools_skips_fzf_integration_without_zle() {
+  mkdir -p $HOME/stubs
+  print -rl '#!/bin/sh' 'echo "print FZF-SOURCED"' > $HOME/stubs/fzf; chmod +x $HOME/stubs/fzf
+  # Interactive but stdin is not a terminal: zle is "on" yet unusable.
+  assert_eq '' "$(PATH=$HOME/stubs:/usr/bin:/bin zsh -fic "source $M/tools.zsh" </dev/null 2>&1)"
+}
+
+# pty_zsh <script> — run `zsh -fic <script>` on a pseudo-terminal; prints its
+# output, or returns 2 when no `script` command can provide one.
+pty_zsh() {
+  local z=${commands[zsh]}
+  if script --version 2>/dev/null | grep -q util-linux; then
+    script -qec "$z -fic ${(q)1}" /dev/null </dev/null
+  elif (( $+commands[script] )); then
+    script -q /dev/null $z -fic "$1" </dev/null
+  else
+    return 2
+  fi
+}
+
+# Review finding: p10k instant prompt points stdin at /dev/null while the
+# shell starts, so a `-t 0` guard dropped fzf's widgets in real terminals.
+test_tools_loads_fzf_integration_on_a_terminal_with_stdin_redirected() {
+  mkdir -p $HOME/stubs
+  print -rl '#!/bin/sh' 'echo "print FZF-SOURCED"' > $HOME/stubs/fzf; chmod +x $HOME/stubs/fzf
+  local out st=0
+  out=$(PATH=$HOME/stubs:/usr/bin:/bin pty_zsh "exec 0</dev/null; source $M/tools.zsh") || st=$?
+  if (( st == 2 )); then print -u2 "skipped: no script(1) for a pty"; return 0; fi
+  assert_contains FZF-SOURCED "$out"
+}
