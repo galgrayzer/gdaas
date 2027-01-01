@@ -12,9 +12,17 @@ curl -fsSL https://raw.githubusercontent.com/galgrayzer/gdaas/main/install.sh | 
 exec zsh   # the first interactive shell installs everything once
 ```
 
-This clones to `~/.gdaas` and puts `source ~/.gdaas/init.zsh` at the top of
-`~/.zshrc`. Your old `.zshrc` is kept below it (and backed up to
-`.zshrc.gdaas-bak`).
+This clones to `~/.gdaas` (or `$GDAAS_DIR`) and puts `source ~/.gdaas/init.zsh`
+at the top of `~/.zshrc`. Your old `.zshrc` is kept below it (and backed up to
+`.zshrc.gdaas-bak`); a symlinked `.zshrc` stays a link.
+
+GDaaS is a zsh setup: zsh must be your login shell (`chsh -s $(command -v zsh)`).
+The installer puts its tools in `~/.local/bin` and replaces a tool of the same
+name already there (`nvim`, `fzf`, `eza`, `bat`, `rg`, `zoxide`, `lazygit`, `gum`).
+
+Set unusual shell options (`ksharrays`, `nounset`, ...) *after* the source line:
+GDaaS loads its modules under zsh's default options, but upstream plugins break
+under some options once your shell is running.
 
 ## The gdaas command
 
@@ -23,9 +31,9 @@ This clones to `~/.gdaas` and puts `source ~/.gdaas/init.zsh` at the top of
 | `gdaas install [--from <bundle>]` | install or repair everything; safe to re-run. `<bundle>` is a `.tar.gz` or an unpacked directory |
 | `gdaas update [--self\|--plugins\|--tools]` | pull the repo, update plugins, re-install |
 | `gdaas doctor` | check tools, links, font, startup time |
-| `gdaas link` / `gdaas unlink [name...]` | manage config links (`nvim p10k tmux gitconfig`) |
+| `gdaas link [name...]` / `gdaas unlink [name...]` | manage config links (`nvim p10k tmux gitconfig`) |
 | `gdaas config [edit\|path]` | pick modules, OMZ plugins, tools and configs; `edit` opens the file, `path` prints it |
-| `gdaas bundle [--target linux-x86_64\|linux-arm64]` | build an air-gapped bundle |
+| `gdaas bundle [--target linux-x86_64\|linux-arm64] [--out <file>]` | build an air-gapped bundle (default: `./gdaas-bundle-<target>.tar.gz`) |
 
 ## Customizing
 
@@ -46,6 +54,22 @@ Existing files are never overwritten: they move to `<file>.gdaas-bak`, and
 `gdaas unlink` puts them back. Your name and email stay in `~/.gitconfig`; the
 repo's git settings are *included* from it.
 
+`gdaas update` does not pull when `~/.gdaas` has local changes. Two things write
+into it through the links: `:Lazy update` in nvim (`config/nvim/lazy-lock.json`)
+and `p10k configure` (`config/p10k.zsh`). Commit them, or
+`git -C ~/.gdaas stash`, before updating.
+
+## Uninstall
+
+```sh
+gdaas unlink                 # restores the files that were moved to <file>.gdaas-bak
+```
+
+Then delete the two GDaaS lines at the top of `~/.zshrc` (`gdaas unlink` does
+not touch `.zshrc`; the original is in `~/.zshrc.gdaas-bak`) and remove
+`~/.gdaas`, `~/.config/gdaas`, `~/.local/state/gdaas` and, if you like, the
+tools in `~/.local/bin` and `~/.local/share/zinit`.
+
 ## Air-gapped machines
 
 On a machine with internet and nvim:
@@ -61,7 +85,12 @@ tar xzf gdaas-bundle-linux-x86_64.tar.gz && ./gdaas-bundle-linux-x86_64/install
 ```
 
 The machine needs `zsh`, `git` and `tar`. If the bundle was built on a
-different platform, treesitter parsers and Mason tools are left out.
+different platform, treesitter parsers and Mason tools are left out. Even on
+the same platform, Mason tools are not all bundled: the headless plugin restore
+installs only `shfmt`; LSP servers and other Mason tools need the network the
+first time nvim wants them.
+
+When the machine later gets internet, `gdaas update` leaves offline mode.
 
 ## Developing
 

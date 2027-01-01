@@ -55,3 +55,17 @@ test_cli_help_lists_commands() {
   assert_contains 'install' "$out"
   assert_contains 'bundle' "$out"
 }
+
+# README's command table lists every command and every option it parses.
+test_readme_documents_every_command_and_option() {
+  setopt local_options extended_glob
+  local readme="$(<$GDAAS_ROOT/README.md)" f name opt
+  for f in $GDAAS_ROOT/lib/cmd/*.zsh; do
+    name=${f:t:r}
+    [[ $name == help ]] && continue
+    assert_contains "\`gdaas $name" "$readme"
+    for opt in ${(u)${(M)${(f)"$(<$f)"}:#*--[a-z]##\)*}//(#b)*(--[a-z]##)\)*/$match[1]}; do
+      assert_contains "$opt" "$readme"
+    done
+  done
+}
