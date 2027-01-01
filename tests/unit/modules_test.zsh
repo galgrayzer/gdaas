@@ -1,0 +1,62 @@
+M=$GDAAS_ROOT/modules
+
+stub_bin() {
+  mkdir -p $HOME/stubs
+  local b
+  for b in "$@"; do print '#!/bin/sh' > $HOME/stubs/$b; chmod +x $HOME/stubs/$b; done
+}
+
+# Runs zsh with only stubs + system dirs on PATH and a fake zinit that logs calls.
+run() {
+  PATH=$HOME/stubs:/usr/bin:/bin zsh -fc "
+    zinit() { print -r -- \"zinit \$*\" >> $HOME/zinit.log }
+    GDAAS_DISTRO=${GDAAS_DISTRO:-debian}
+    $1"
+}
+
+test_aliases_follow_installed_tools() {
+  stub_bin bat nvim
+  assert_eq $'cat=bat\nvim=nvim\nno-l' "$(run "source $M/aliases.zsh; alias cat; alias vim; alias l || print no-l")"
+}
+
+test_eza_aliases_when_present() {
+  stub_bin eza
+  assert_eq "l='eza --icons --group-directories-first --tree --level 1'" "$(run "source $M/aliases.zsh; alias l")"
+}
+
+test_git_aliases_and_lazygit() {
+  assert_eq $'gp=\'git push origin HEAD\'\nno-lg' "$(run "source $M/git.zsh; alias gp; alias lg || print no-lg")"
+  stub_bin lazygit
+  assert_eq 'lg=lazygit' "$(run "source $M/git.zsh; alias lg")"
+}
+
+test_history_options() {
+  assert_eq $'5000\non' "$(run "source $M/history.zsh; print \$HISTSIZE; [[ -o sharehistory ]] && print on")"
+}
+
+test_keybindings() {
+  assert_eq '"^P" history-search-backward' "$(run "source $M/keybindings.zsh; bindkey '^p'")"
+}
+
+test_omz_skips_plugins_for_other_distros() {
+  run "GDAAS_OMZ_PLUGINS=(git archlinux); source $M/omz.zsh"
+  assert_eq $'zinit snippet OMZL::git.zsh\nzinit snippet OMZP::git' "$(<$HOME/zinit.log)"
+}
+
+test_omz_loads_archlinux_on_arch() {
+  GDAAS_DISTRO=arch run "GDAAS_OMZ_PLUGINS=(archlinux); source $M/omz.zsh"
+  assert_contains 'OMZP::archlinux' "$(<$HOME/zinit.log)"
+}
+
+test_widgets_order_and_fzf_tab_needs_fzf() {
+  run "source $M/widgets.zsh"
+  assert_eq $'zinit light zsh-users/zsh-autosuggestions\nzinit light zsh-users/zsh-syntax-highlighting' "$(<$HOME/zinit.log)"
+  rm $HOME/zinit.log; stub_bin fzf
+  run "source $M/widgets.zsh"
+  assert_eq 'zinit light Aloxaf/fzf-tab' "${${(f)$(<$HOME/zinit.log)}[1]}"
+}
+
+test_zinit_modules_fail_without_zinit() {
+  assert_fail zsh -fc "source $M/omz.zsh"
+  assert_fail zsh -fc "source $M/widgets.zsh"
+}

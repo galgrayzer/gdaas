@@ -14,3 +14,18 @@ gdaas::zinit_ensure() {
   mkdir -p -- ${ZINIT_HOME:h}
   git clone --quiet --depth 1 https://github.com/zdharma-continuum/zinit.git $ZINIT_HOME
 }
+
+# gdaas::zinit_fetch_all — download zinit, every plugin and every OMZ snippet
+# (all distros) so a later shell, or an air-gapped machine, needs no network.
+gdaas::zinit_fetch_all() {
+  gdaas::zinit_ensure || return 1
+  (( $+functions[zinit] )) || source $ZINIT_HOME/zinit.zsh || return 1
+  local p
+  for p in $GDAAS_ZINIT_PLUGINS; do
+    zinit light $p || return 1
+  done
+  zinit snippet OMZL::git.zsh || return 1
+  for p in $GDAAS_OMZ_PLUGINS; do
+    zinit snippet OMZP::$p || return 1
+  done
+}
