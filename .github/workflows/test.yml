@@ -1,0 +1,30 @@
+name: test
+on: [push, pull_request]
+
+jobs:
+  unit:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq zsh
+      - run: zsh tests/unit.zsh
+
+  e2e:
+    needs: unit
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [ubuntu, debian, arch, fedora, nosudo, airgap]
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+        exclude:
+          - case: arch            # the archlinux image is x86_64 only
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: tests/e2e.sh ${{ matrix.case }}
