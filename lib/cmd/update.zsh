@@ -35,8 +35,11 @@ cmd::update() { # [--self] [--plugins] [--tools]
   if (( ${what[(Ie)self]} )); then update::self || (( fails++ )); fi
   if (( ${what[(Ie)plugins]} )); then update::plugins || (( fails++ )); fi
   if (( ${what[(Ie)tools]} )); then
-    zsh $GDAAS_ROOT/scripts/pin-versions.zsh || (( fails++ ))
-    ui::info "lib/versions.zsh changed; commit it so other machines get the new versions"
+    if zsh $GDAAS_ROOT/scripts/pin-versions.zsh; then
+      ui::info "lib/versions.zsh changed; commit it so other machines get the new versions"
+    else
+      (( fails++ ))
+    fi
   fi
   print
   # Re-run the installer so new pins, links and plugins apply.
