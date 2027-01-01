@@ -107,6 +107,9 @@ install::run() {
   local -a tools=(${GDAAS_TOOLS:|GDAAS_SKIP_TOOLS})
   mkdir -p -- $GDAAS_STATE
   : >| $GDAAS_LOG
+  # Tools land in GDAAS_BIN, which a fresh machine's PATH lacks until the new
+  # shell; later steps (neovim plugins) need them now.
+  (( ${path[(Ie)$GDAAS_BIN]} )) || path=($GDAAS_BIN $path)
   ui::box "GDaaS · install" "$(gdaas::target) · $(gdaas::pkg_manager) · $#tools tools · $#GDAAS_LINKS links"
   if [[ $(gdaas::os) == darwin ]]; then
     install::brew || { ui::step fail brew '' "Homebrew is required on macOS"; return 1 }
@@ -114,6 +117,7 @@ install::run() {
     install::base   # a warning here is not fatal: the tools don't need it
   fi
   for t in $tools; do install::tool $t || (( fails++ )); done
+  rehash
   (( ${GDAAS_SKIP_TOOLS[(Ie)font]} )) || install::font || (( fails++ ))
   links::apply_all || (( fails++ ))
   install::plugins || (( fails++ ))

@@ -51,3 +51,18 @@ test_failure_leaves_no_installed_marker() {
   assert_eq 1 $st
   assert_fail test -e $GDAAS_STATE/installed
 }
+
+# Bug found by e2e: on a fresh machine ~/.local/bin is not on PATH yet, so the
+# neovim-plugins step said "nvim not installed" right after installing nvim.
+test_run_uses_tools_just_installed_in_gdaas_bin() {
+  GDAAS_SKIP_TOOLS=($GDAAS_TOOLS font); GDAAS_LINKS=(nvim)
+  install::base()    { return 0 }
+  install::brew()    { return 0 }
+  install::plugins() { return 0 }
+  links::apply_all() { return 0 }
+  mkdir -p $GDAAS_BIN
+  print -rl '#!/bin/sh' 'touch "$HOME/nvim-ran"' > $GDAAS_BIN/nvim; chmod +x $GDAAS_BIN/nvim
+  path=(/usr/bin /bin)
+  install::run >/dev/null 2>&1
+  assert_file $HOME/nvim-ran
+}
