@@ -11,9 +11,12 @@ cmd::install() { # [--from <bundle>]
       *) ui::error "unknown option: $1"; return 2 ;;
     esac
   done
-  if [[ -n $from ]]; then
-    gdaas::require bundle
-    bundle::use $from || return 1
-  fi
-  install::run
+  [[ -n $from ]] || { install::run; return }
+  gdaas::require bundle
+  {
+    bundle::use $from && install::run
+  } always {
+    [[ -n ${GDAAS_BUNDLE_TMP:-} ]] && rm -rf -- $GDAAS_BUNDLE_TMP
+    unset GDAAS_BUNDLE_TMP
+  }
 }

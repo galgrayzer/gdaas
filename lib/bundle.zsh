@@ -62,11 +62,13 @@ bundle::build() { # <target> <out>
   }
 }
 
+# A tarball is unpacked into GDAAS_BUNDLE_TMP, which the caller removes after
+# the install (GDAAS_CACHE points into it).
 bundle::use() { # <tarball or directory>
   local src=$1 dir tmp data=${XDG_DATA_HOME:-$HOME/.local/share}
   local -a found
   if [[ -f $src ]]; then
-    tmp=$(mktemp -d)
+    tmp=$(mktemp -d); typeset -g GDAAS_BUNDLE_TMP=$tmp
     tar -xzf $src -C $tmp || { ui::error "could not unpack $src"; return 1 }
     found=($tmp/gdaas-bundle-*(N/)); dir=${found[1]:-}
   else
