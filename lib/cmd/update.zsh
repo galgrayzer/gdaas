@@ -28,6 +28,13 @@ cmd::update() { # [--self] [--plugins] [--tools]
     esac
   done
   (( $#what )) || what=(self plugins)
+  # The offline marker (from a bundle install) makes bin/gdaas export
+  # GDAAS_OFFLINE=1, so check the network itself; once it answers, leave
+  # offline mode before any step runs (the nested `gdaas install` re-reads it).
+  if [[ -e $GDAAS_STATE/offline ]] && GDAAS_OFFLINE=0 gdaas::online; then
+    unset GDAAS_OFFLINE
+    rm -f -- $GDAAS_STATE/offline
+  fi
   if ! gdaas::online; then ui::error "offline: 'gdaas update' needs the internet"; return 1; fi
   : >| $GDAAS_LOG
   ui::box "GDaaS · update" "${(j:, :)what}"
@@ -44,6 +51,5 @@ cmd::update() { # [--self] [--plugins] [--tools]
   print
   # Re-run the installer so new pins, links and plugins apply.
   zsh $GDAAS_ROOT/bin/gdaas install || (( fails++ ))
-  (( fails == 0 )) && rm -f -- $GDAAS_STATE/offline
   (( fails == 0 ))
 }
