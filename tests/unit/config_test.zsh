@@ -44,3 +44,10 @@ test_omz_options_has_no_duplicates() {
   assert_eq $#o ${#${(u)o}}
   (( ${o[(Ie)extra]} ))
 }
+
+test_write_block_twice_with_lone_marker_keeps_content() {
+  print -l 'a=1' '# >>> gdaas config >>>' 'OLD' 'mine=2' > $HOME/c.zsh
+  config::write_block $HOME/c.zsh 'FIRST=1'
+  config::write_block $HOME/c.zsh 'SECOND=1'
+  assert_eq $'a=1\nOLD\nmine=2\n# >>> gdaas config >>>\nSECOND=1\n# <<< gdaas config <<<' "$(<$HOME/c.zsh)"
+}

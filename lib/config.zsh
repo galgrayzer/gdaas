@@ -7,22 +7,27 @@ typeset -ga GDAAS_KNOWN_OMZ=(git sudo kubectl kubectx command-not-found archlinu
 config::write_block() { # <file> <line...>
   local file=$1; shift
   local -a kept=() lines=()
-  integer i j n end
+  local -A drop=()
+  integer i j n open=0
   if [[ -s $file ]]; then
     lines=("${(@f)$(<$file)}")
     n=$#lines
-    i=1
-    while (( i <= n )); do
+    for (( i = 1; i <= n; i++ )); do
       if [[ $lines[i] == '# >>> gdaas config >>>' ]]; then
-        end=0
-        for (( j = i + 1; j <= n; j++ )); do
-          if [[ $lines[j] == '# <<< gdaas config <<<' ]]; then end=$j; break; fi
-        done
-        # only a proper start..end pair is ours; a lone marker stays as text
-        if (( end )); then i=$(( end + 1 )); continue; fi
+        (( open )) && drop[$open]=1   # earlier start never closed: drop the marker line only
+        open=$i
+      elif [[ $lines[i] == '# <<< gdaas config <<<' ]]; then
+        if (( open )); then
+          for (( j = open; j <= i; j++ )); do drop[$j]=1; done
+          open=0
+        else
+          drop[$i]=1                  # stray end marker
+        fi
       fi
-      kept+=("$lines[i]")
-      (( i++ ))
+    done
+    (( open )) && drop[$open]=1
+    for (( i = 1; i <= n; i++ )); do
+      (( ${+drop[$i]} )) || kept+=("$lines[i]")
     done
   fi
   mkdir -p -- ${file:h}
