@@ -18,6 +18,8 @@ typeset -gA GDAAS_SHA256=(
   eza_x86_64-unknown-linux-musl.tar.gz e06eebab74b73d6b7d51a796a353824b001bea82df077706382e100815d28904
   fzf-0.77.0-linux_amd64.tar.gz 20d43040c0e5f188a0c7b24590dd77b7a8ad511dadd37407312ecbdeb7a28831
   fzf-0.77.0-linux_arm64.tar.gz 9411e9793b2f01e355b01ff20e9ebf31eed485b8ff85c9fd9ce0e8ef22f52c3e
+  gitstatusd-linux-aarch64-v1.5.4.tar.gz 32b57eb28bf6d80b280e4020a0045184f8ca897b20b570c12948aa6838673225
+  gitstatusd-linux-x86_64-v1.5.4.tar.gz 9633816e7832109e530c9e2532b11a1edae08136d63aa7e40246c0339b7db304
   gum_2.0.2_Linux_arm64.tar.gz 8ebf8b54ec1e8c81f2bb58b59ff9b70998186a4d11375f0cf357b80e0ccfa1d5
   gum_2.0.2_Linux_x86_64.tar.gz d842e06d93dbed90af48cb8dd10698db6f22e331fc40346bb37bbc753109edc2
   JetBrainsMono.tar.xz 04d5e8f903693f9dd13e16f867e994834e681eb3c72c0d337a770dcda09010cf

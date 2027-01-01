@@ -66,6 +66,7 @@ test_build_restores_nvim_plugins_from_the_shipped_clone() {
   fetch::asset() { return 0 }
   ui::spin() { shift; if [[ $1 == env ]]; then mkdir -p $work/data/zinit; else "$@"; fi }
   bundle::nvim_restore() { cp $1/cfg/nvim/lazy-lock.json $HOME/seen; mkdir -p $1/ndata/nvim }
+  bundle::gitstatusd() { return 0 }
   GDAAS_ROOT=$repo bundle::build linux-x86_64 $HOME/out.tar.gz >/dev/null 2>&1
   assert_eq committed "$(<$HOME/seen)"
   assert_file $HOME/out.tar.gz
@@ -90,4 +91,52 @@ test_use_repoints_completion_links() {
   assert_eq '#compdef ab' "$(<$c/_ab)"
   assert_eq '#compdef zinit' "$(<$c/_zinit)"
   assert_eq /usr/share/zsh/functions/_other "$(readlink $c/_other)"
+}
+
+# gitstatusd: p10k would download it at the first prompt, which fails offline.
+# curl is a stub that serves a local tarball.
+_gitstatus_fixture() { # → $HOME/gs (a gitstatus dir), $HOME/srv/<file>.tar.gz
+  mkdir -p $HOME/gs $HOME/srv/pkg $HOME/stubs
+  print '#!/bin/sh' > $HOME/srv/pkg/gitstatusd-linux-aarch64; chmod +x $HOME/srv/pkg/gitstatusd-linux-aarch64
+  tar -czf $HOME/srv/gitstatusd-linux-aarch64.tar.gz -C $HOME/srv/pkg gitstatusd-linux-aarch64
+  local sum=$(fetch::sha256 $HOME/srv/gitstatusd-linux-aarch64.tar.gz)
+  print -rl -- '# comment' \
+    'uname_s_glob="linux";   uname_m_glob="armv7l";  file="gitstatusd-${uname_s}-${uname_m}"; version="v1.5.1"; sha256="0000";' \
+    'uname_s_glob="linux";   uname_m_glob="aarch64"; file="gitstatusd-${uname_s}-${uname_m}"; version="v1.5.4"; sha256="'$sum'";' \
+    > $HOME/gs/install.info
+  print -r -- "#!/bin/sh
+while [ \$# -gt 0 ]; do case \$1 in -o) out=\$2; shift;; http*) url=\$1;; esac; shift; done
+echo \$url >> $HOME/curl.log
+cp $HOME/srv/\${url##*/} \$out" > $HOME/stubs/curl
+  chmod +x $HOME/stubs/curl
+  print -r -- $sum
+}
+
+test_gitstatusd_info_reads_install_info() {
+  _gitstatus_fixture >/dev/null
+  assert_eq "gitstatusd-linux-aarch64 v1.5.4 $(fetch::sha256 $HOME/srv/gitstatusd-linux-aarch64.tar.gz)" \
+    "$(bundle::gitstatusd_info $HOME/gs aarch64)"
+  assert_fail bundle::gitstatusd_info $HOME/gs riscv64
+}
+
+test_gitstatusd_is_fetched_verified_and_put_in_usrbin() {
+  local sum=$(_gitstatus_fixture); path=($HOME/stubs $path)
+  GDAAS_SHA256[gitstatusd-linux-aarch64-v1.5.4.tar.gz]=$sum
+  mkdir -p $HOME/work
+  assert_ok bundle::gitstatusd $HOME/gs linux-arm64 $HOME/work
+  assert_ok test -x $HOME/gs/usrbin/gitstatusd-linux-aarch64
+  assert_eq https://github.com/romkatv/gitstatus/releases/download/v1.5.4/gitstatusd-linux-aarch64.tar.gz "$(<$HOME/curl.log)"
+}
+
+test_gitstatusd_refuses_unpinned_or_mismatched() {
+  local sum=$(_gitstatus_fixture); path=($HOME/stubs $path)
+  mkdir -p $HOME/work
+  assert_fail bundle::gitstatusd $HOME/gs linux-arm64 $HOME/work 2>/dev/null
+  GDAAS_SHA256[gitstatusd-linux-aarch64-v1.5.4.tar.gz]=${sum//?/0}
+  assert_fail bundle::gitstatusd $HOME/gs linux-arm64 $HOME/work 2>/dev/null
+  assert_fail test -e $HOME/gs/usrbin/gitstatusd-linux-aarch64
+}
+
+test_versions_pin_gitstatusd_for_both_bundle_targets() {
+  assert_eq 2 ${#${(k)GDAAS_SHA256[(I)gitstatusd-linux-(x86_64|aarch64)-v*.tar.gz]}}
 }

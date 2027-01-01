@@ -2,6 +2,45 @@
 gdaas::require zshrc install
 typeset -ga GDAAS_BUNDLE_TARGETS=(linux-x86_64 linux-arm64)
 
+# p10k downloads gitstatusd at the first prompt; a bundle ships it in the
+# plugin's gitstatus/usrbin, where p10k looks first. Which file and version:
+# the plugin's install.info (what p10k itself would download). Its sha256 is
+# pinned in lib/versions.zsh by scripts/pin-versions.zsh.
+typeset -gA GDAAS_GITSTATUSD_ARCH=(linux-x86_64 x86_64 linux-arm64 aarch64)
+
+bundle::gitstatusd_info() { # <gitstatus dir> <uname -m> → "file version sha256"
+  local uname_s=linux uname_m=$2 line uname_s_glob uname_m_glob file version sha256
+  [[ -r $1/install.info ]] || return 1
+  while IFS= read -r line; do
+    [[ -z ${line//[[:space:]]/} || $line == \#* ]] && continue
+    uname_s_glob= uname_m_glob= file= version= sha256=
+    eval "$line" || return 1
+    [[ $uname_s == ${~uname_s_glob} && $uname_m == ${~uname_m_glob} ]] || continue
+    [[ -n $file && -n $version && -n $sha256 ]] || return 1
+    print -r -- "$file $version $sha256"
+    return 0
+  done < $1/install.info
+  return 1
+}
+
+bundle::gitstatusd_key() { print -r -- "$1-$2.tar.gz" } # <file> <version> → versions.zsh key
+
+bundle::gitstatusd() { # <gitstatus dir> <target> <work dir>
+  local dir=$1 m=${GDAAS_GITSTATUSD_ARCH[$2]:-} key want
+  local -a info
+  info=(${=$(bundle::gitstatusd_info $dir $m)})
+  (( $#info == 3 )) || { ui::error "gitstatusd: no entry for linux-$m in $dir/install.info"; return 1 }
+  key=$(bundle::gitstatusd_key $info[1] $info[2])
+  want=${GDAAS_SHA256[$key]:-}
+  if [[ -z $want ]]; then
+    ui::error "gitstatusd $info[2] is not pinned in lib/versions.zsh; run scripts/pin-versions.zsh"; return 1
+  fi
+  [[ $want == $info[3] ]] || { ui::error "gitstatusd: lib/versions.zsh and powerlevel10k disagree on $key"; return 1 }
+  curl -fsSL --retry 2 -o $3/$key -- https://github.com/romkatv/gitstatus/releases/download/$info[2]/$info[1].tar.gz || return 1
+  [[ $(fetch::sha256 $3/$key) == $want ]] || { ui::error "gitstatusd: checksum mismatch for $key"; return 1 }
+  mkdir -p -- $dir/usrbin && tar -xzf $3/$key -C $dir/usrbin && [[ -x $dir/usrbin/$info[1] ]]
+}
+
 bundle::strip_native() { # <nvim-data dir> — drop files built for the host arch
   rm -rf -- $1/mason $1/site/parser $1/lazy/nvim-treesitter/parser
   find $1 \( -name '*.so' -o -name '*.dylib' \) -type f -delete 2>/dev/null
@@ -36,6 +75,9 @@ bundle::build() { # <target> <out>
       || { ui::step fail "zsh plugins" '' "see $GDAAS_LOG"; return 1 }
     mv -- $work/data/zinit $b/zinit
     ui::step ok "zsh plugins" '' "zinit + plugins + OMZ snippets"
+    bundle::gitstatusd $b/zinit/plugins/romkatv---powerlevel10k/gitstatus $target $work \
+      || { ui::step fail gitstatusd; return 1 }
+    ui::step ok gitstatusd '' "for powerlevel10k's git status"
 
     mkdir -p -- $work/cfg
     cp -R -- $b/gdaas/config/nvim $work/cfg/nvim   # HEAD, as shipped

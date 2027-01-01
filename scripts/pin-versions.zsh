@@ -3,7 +3,8 @@
 #   zsh scripts/pin-versions.zsh                 pin the latest release of every tool
 #   zsh scripts/pin-versions.zsh nvim=0.13.0     pin specific versions (others keep theirs)
 #   zsh scripts/pin-versions.zsh zinit=<commit>  pin zinit (default: latest main, or kept with arguments)
-# Downloads every Linux asset once to hash it.
+# Downloads every Linux asset once to hash it. Also pins gitstatusd (shipped in
+# bundles for powerlevel10k) at the version powerlevel10k's install.info names.
 emulate -R zsh
 setopt err_exit pipe_fail extended_glob
 typeset -g GDAAS_ROOT=${0:a:h:h}
@@ -11,6 +12,7 @@ source $GDAAS_ROOT/lib/core.zsh
 source $GDAAS_ROOT/lib/ui.zsh
 source $GDAAS_ROOT/lib/tools.zsh
 source $GDAAS_ROOT/lib/fetch.zsh
+gdaas::require os bundle
 typeset -gA GDAAS_VERSION GDAAS_SHA256
 typeset -g GDAAS_ZINIT_REF=''
 [[ -r $GDAAS_ROOT/lib/versions.zsh ]] && source $GDAAS_ROOT/lib/versions.zsh
@@ -46,6 +48,20 @@ for t in $GDAAS_TOOLS font; do
     GDAAS_SHA256[$asset]=$(fetch::sha256 $dir/$asset)
   done
   ui::step ok $t $v
+done
+
+# gitstatusd: checked against the sha256 powerlevel10k publishes, then pinned.
+curl -fsSL -o $dir/install.info https://raw.githubusercontent.com/romkatv/powerlevel10k/master/gitstatus/install.info
+for target in $GDAAS_BUNDLE_TARGETS; do
+  a=(${=$(bundle::gitstatusd_info $dir ${GDAAS_GITSTATUSD_ARCH[$target]})})
+  (( $#a == 3 )) || { ui::error "gitstatusd: no entry for $target in powerlevel10k's install.info"; exit 1 }
+  asset=$(bundle::gitstatusd_key $a[1] $a[2])
+  if [[ -z ${GDAAS_SHA256[$asset]:-} ]]; then
+    curl -fsSL -o $dir/$asset -- https://github.com/romkatv/gitstatus/releases/download/$a[2]/$a[1].tar.gz
+    [[ $(fetch::sha256 $dir/$asset) == $a[3] ]] || { ui::error "gitstatusd: $asset does not match install.info"; exit 1 }
+    GDAAS_SHA256[$asset]=$a[3]
+  fi
+  ui::step ok gitstatusd $a[2] $target
 done
 
 {

@@ -99,3 +99,15 @@ test_tools_loads_fzf_integration_on_a_terminal_with_stdin_redirected() {
   if (( st == 2 )); then print -u2 "skipped: no script(1) for a pty"; return 0; fi
   assert_contains FZF-SOURCED "$out"
 }
+
+# Offline (bundle install) without gitstatusd, p10k's first prompt printed
+# "gitstatus failed to initialize" in every shell.
+test_prompt_disables_gitstatus_offline_without_gitstatusd() {
+  local p='GDAAS_PROMPT=p10k; ZINIT_HOME=$HOME/.local/share/zinit/zinit.git'
+  local show="source $M/prompt.zsh; "'print -r -- ${POWERLEVEL9K_DISABLE_GITSTATUS:-unset}'
+  assert_eq true "$(run "$p; GDAAS_OFFLINE=1; $show")"
+  assert_eq unset "$(run "$p; $show")"
+  mkdir -p $HOME/.local/share/zinit/plugins/romkatv---powerlevel10k/gitstatus/usrbin
+  : > $HOME/.local/share/zinit/plugins/romkatv---powerlevel10k/gitstatus/usrbin/gitstatusd-linux-x86_64
+  assert_eq unset "$(run "$p; GDAAS_OFFLINE=1; $show")"
+}
