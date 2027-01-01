@@ -34,6 +34,12 @@ test_history_options() {
   assert_eq $'5000\non' "$(run "source $M/history.zsh; print \$HISTSIZE; [[ -o sharehistory ]] && print on")"
 }
 
+test_history_keeps_a_histfile_set_before() {
+  assert_eq $HOME/.zsh_history "$(run "source $M/history.zsh; print -r -- \$HISTFILE")"
+  assert_eq $HOME/zd/.zsh_history "$(run "ZDOTDIR=$HOME/zd; source $M/history.zsh; print -r -- \$HISTFILE")"
+  assert_eq $HOME/mine "$(run "HISTFILE=$HOME/mine; source $M/history.zsh; print -r -- \$HISTFILE")"
+}
+
 test_keybindings() {
   assert_eq '"^P" history-search-backward' "$(run "source $M/keybindings.zsh; bindkey '^p'")"
 }
