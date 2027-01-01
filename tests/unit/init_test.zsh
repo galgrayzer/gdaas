@@ -78,3 +78,11 @@ test_shipped_modules_end_with_return_0() {
     [[ $last == 'return 0' ]] || { print -ru2 -- "    ${f:t} ends with: $last"; return 1 }
   done
 }
+
+test_sourcing_libs_keeps_user_options() {
+  local f out
+  for f in core os autoinstall zinit tools; do
+    out=$(zsh -fc "setopt ksharrays; source $GDAAS_ROOT/lib/core.zsh; source $GDAAS_ROOT/lib/$f.zsh 2>/dev/null; [[ -o ksharrays ]] && print kept")
+    assert_eq kept "$out" "lib/$f.zsh"
+  done
+}

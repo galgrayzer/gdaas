@@ -19,8 +19,7 @@ gdaas::arch() {
   esac
 }
 
-gdaas::target() { print "$(gdaas::os)-$(gdaas::arch)" }
-  emulate -L zsh
+gdaas::target() { emulate -L zsh; print "$(gdaas::os)-$(gdaas::arch)" }
 
 gdaas::distro() {
   emulate -L zsh
