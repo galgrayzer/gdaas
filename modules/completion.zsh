@@ -13,3 +13,5 @@ else
   compinit
 fi
 zinit cdreplay -q
+
+return 0

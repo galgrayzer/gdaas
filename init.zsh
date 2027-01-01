@@ -15,7 +15,7 @@ if [[ -z ${HOMEBREW_PREFIX:-} ]]; then
   done
 fi
 typeset -gU path
-path=($GDAAS_BIN $GDAAS_ROOT/bin $path)
+path=($GDAAS_BIN $GDAAS_ROOT/bin "${path[@]}")
 
 [[ -e $GDAAS_STATE/offline ]] && export GDAAS_OFFLINE=1
 typeset -g GDAAS_DISTRO=${GDAAS_DISTRO:-$(gdaas::distro)}
@@ -30,9 +30,12 @@ fi
 
 source $GDAAS_ROOT/lib/zinit.zsh
 typeset -ga GDAAS_MODULE_PATH=($GDAAS_CONFIG_DIR/modules $GDAAS_ROOT/modules)
-for _gdaas_m in $GDAAS_MODULES; do
+# Modules signal failure with `return 1`. A module whose last line is a
+# conditional (`[[ -f x ]] && foo`) must end with `return 0`, or it is reported
+# as failed to load.
+for _gdaas_m in "${GDAAS_MODULES[@]}"; do
   _gdaas_f=''
-  for _gdaas_d in $GDAAS_MODULE_PATH; do
+  for _gdaas_d in "${GDAAS_MODULE_PATH[@]}"; do
     if [[ -r $_gdaas_d/$_gdaas_m.zsh ]]; then _gdaas_f=$_gdaas_d/$_gdaas_m.zsh; break; fi
   done
   if [[ -z $_gdaas_f ]]; then
@@ -46,9 +49,9 @@ done
 
 source $GDAAS_ROOT/lib/tools.zsh
 gdaas::missing_tools
-(( $#reply )) && _gdaas_warnings+=("$#reply tools missing ($reply)")
+(( ${#reply[@]} )) && _gdaas_warnings+=("${#reply[@]} tools missing (${reply[*]})")
 
-if (( $#_gdaas_warnings )); then
-  print -ru2 -- "gdaas: ${(j:; :)_gdaas_warnings} — run 'gdaas doctor'"
+if (( ${#_gdaas_warnings[@]} )); then
+  print -ru2 -- "gdaas: ${(j:; :)_gdaas_warnings[@]} — run 'gdaas doctor'"
 fi
 unset _gdaas_b _gdaas_m _gdaas_f _gdaas_d _gdaas_warnings
