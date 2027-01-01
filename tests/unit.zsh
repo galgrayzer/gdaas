@@ -9,6 +9,17 @@ if [[ $(uname -s) == Darwin ]]; then export LC_ALL=en_US.UTF-8; else export LC_A
 # nothing from the caller's environment overrides them (GitHub's Linux runners
 # export XDG_CONFIG_HOME=/home/runner/.config).
 unset -m 'XDG_*' 'GDAAS_*' ZDOTDIR ZINIT_HOME
+# CI has no terminal; make every machine look like that.
+unset TERM
+# No network: a test that reaches for it (a real zinit clone, a download) fails
+# fast instead of passing slowly on a machine that happens to be online.
+# git may only use local repositories; curl and git go through a dead proxy.
+unset no_proxy NO_PROXY
+export GIT_ALLOW_PROTOCOL=file
+local proxy
+for proxy in http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY; do
+  export $proxy=http://127.0.0.1:9
+done
 integer pass=0 fail=0
 local file t tmp out disc disc_st disc_err
 for file in $ROOT/tests/unit/*${1:-}*_test.zsh(N); do

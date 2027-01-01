@@ -22,3 +22,15 @@ test_paths_follow_home_even_when_caller_sets_xdg() {
   assert_contains ', 0 failed' "$out"
   assert_eq '' "$(cd $x && find . -mindepth 1 ! -path ./config ! -path ./data ! -path ./state ! -path ./cache)"
 }
+
+test_no_terminal() {
+  assert_eq '' "${TERM:-}"
+}
+
+test_network_is_unreachable() {
+  local st=0 t0=$SECONDS
+  git clone --quiet --depth 1 https://github.com/zdharma-continuum/zinit.git $HOME/z 2>/dev/null || st=$?
+  assert_eq 1 $(( st != 0 )) 'git clone over https must fail'
+  assert_fail curl -fsI --max-time 5 https://github.com
+  assert_ok test $(( SECONDS - t0 )) -lt 5
+}
