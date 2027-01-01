@@ -44,7 +44,9 @@ done
 
 [[ -r $GDAAS_CONFIG_DIR/local.zsh ]] && source $GDAAS_CONFIG_DIR/local.zsh
 
-# (Task 10: missing-tools check goes here.)
+source $GDAAS_ROOT/lib/tools.zsh
+gdaas::missing_tools
+(( $#reply )) && _gdaas_warnings+=("$#reply tools missing ($reply)")
 
 if (( $#_gdaas_warnings )); then
   print -ru2 -- "gdaas: ${(j:; :)_gdaas_warnings} — run 'gdaas doctor'"
