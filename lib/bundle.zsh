@@ -1,4 +1,5 @@
 # Air-gapped bundles: everything `gdaas install` would download, in one tarball.
+gdaas::require zshrc
 typeset -ga GDAAS_BUNDLE_TARGETS=(linux-x86_64 linux-arm64)
 
 bundle::strip_native() { # <nvim-data dir> — drop files built for the host arch
@@ -86,6 +87,6 @@ bundle::use() { # <tarball or directory>
   export GDAAS_OFFLINE=1
   mkdir -p -- $GDAAS_STATE
   : >| $GDAAS_STATE/offline
-  gdaas::ensure_zshrc
+  gdaas::ensure_zshrc || return 1
   ui::ok "using bundle $(<$dir/TARGET) (offline mode)"
 }
